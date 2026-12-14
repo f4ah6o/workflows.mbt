@@ -3,8 +3,8 @@
   "moonc": "1.0.0-rc2+ca74ebe6d",
   "release": {
     "tag": "toolchain/0.1.20261207",
-    "moonAsset": "moonbit-linux-x86_64-0.1.20261207.tar.gz",
-    "moonSha256": "f257b494067aa209095a51d4e0dbd2984f5dd3504d50c4dd486b92ebd96a040b",
+    "moonAsset": "moonbit-linux-x86_64-0.1.20261207-r2.tar.gz",
+    "moonSha256": "1b6fe7159df8c1a5057851ecdbdf9ffc3f7f8db3152274fad265e69f5d00f280",
     "coreAsset": "core-1.0.0-rc2-ca74ebe6d.tar.gz",
     "coreSha256": "0059e09cce4df8f0cfbb64e18b7ed5aefb258aec0d6adaf70a83bc74d554a807"
   }

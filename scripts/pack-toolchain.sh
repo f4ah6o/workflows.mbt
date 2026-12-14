@@ -12,7 +12,7 @@ asset() {
 }
 options=(--sort=name --mtime=@0 --owner=0 --group=0)
 tar "${options[@]}" --exclude=lib/core -czf "$out/$(asset moonAsset)" \
-  -C "$source_dir" bin/moon bin/moonc bin/moonrun bin/moonfmt bin/internal/tcc include lib
+  -C "$source_dir" bin/moon bin/moonc bin/moonrun bin/moonfmt bin/mooninfo bin/internal/tcc include lib
 tar "${options[@]}" --exclude=_build --exclude=.mooncakes -czf "$out/$(asset coreAsset)" \
   -C "$source_dir/lib" core
 for component in moon core; do

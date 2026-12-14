@@ -14,7 +14,7 @@
 
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { copyFileSync, mkdtempSync, mkdirSync, readFileSync } from "node:fs";
+import { accessSync, constants, copyFileSync, mkdtempSync, mkdirSync, readFileSync } from "node:fs";
 import { appendFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -64,6 +64,10 @@ mkdirSync(moonHome, { recursive: true });
 execFileSync("tar", ["xf", join(tmp, "moonbit.tar.gz"), "--directory", moonHome]);
 execFileSync("tar", ["xf", join(tmp, "core.tar.gz"), "--directory", join(moonHome, "lib")]);
 execFileSync("chmod", ["-R", "+x", join(moonHome, "bin")]);
+
+for (const tool of ["moon", "moonc", "moonrun", "mooninfo"]) {
+  accessSync(join(moonHome, "bin", tool), constants.X_OK);
+}
 
 if (process.env.GITHUB_PATH) {
   appendFileSync(process.env.GITHUB_PATH, join(moonHome, "bin") + "\n");
