@@ -1,0 +1,88 @@
+name: Publish Mooncakes
+
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: MoonBit module version increment
+        type: choice
+        required: true
+        default: patch
+        options: [patch, minor, major]
+      dry_run:
+        description: Validate without publishing or changing main
+        type: boolean
+        default: false
+
+concurrency:
+  group: publish-mooncakes
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main' && github.repository == 'f4ah6o/workflows.mbt'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install pinned MoonBit and Mooncakes CLI
+        run: |
+          node scripts/install-toolchain.mjs
+          cd "$HOME/.moon/bin"
+          curl -fsSL --retry 3 -o mooncake https://github.com/f4ah6o/workflows.mbt/releases/download/toolchain/0.1.20261207/mooncake
+          echo "b5a728f2c87b4e20e947e575e44f124667f405e2c2ee013a458a2135366fd3a9  mooncake" | sha256sum --check
+          chmod 755 mooncake
+      - name: Bump moon.mod and test the packaged module
+        env:
+          BUMP: ${{ inputs.bump }}
+        run: |
+          node scripts/check-toolchain.mjs
+          version=$(python3 scripts/mooncakes.py --prepare "$BUMP")
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          echo "Mooncakes candidate f4ah6o/workflows@$version" >> "$GITHUB_STEP_SUMMARY"
+      - name: Validate and publish from the current main commit
+        env:
+          CREDENTIALS: ${{ secrets.MOONCAKES_CREDENTIALS_JSON }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          test -n "$CREDENTIALS" || { echo "::error::Missing MOONCAKES_CREDENTIALS_JSON"; exit 1; }
+          umask 077
+          auth="$HOME/.moon/credentials.json"
+          test ! -e "$auth"
+          trap 'unlink "$auth"' EXIT
+          printf '%s' "$CREDENTIALS" > "$auth"
+          unset CREDENTIALS
+          moon whoami | grep -qw f4ah6o
+          moon publish --dry-run
+          if [[ "$DRY_RUN" == true ]]; then
+            echo "Dry run passed. Nothing published." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          test "$DRY_RUN" = false
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA" || {
+            echo "::error::main has moved. Start a fresh dispatch."
+            exit 1
+          }
+          moon publish || echo "::warning::Checking the registry after an uncertain publish response."
+          python3 scripts/mooncakes.py --verify "$VERSION"
+          echo "Verified f4ah6o/workflows@$VERSION on Mooncakes" >> "$GITHUB_STEP_SUMMARY"
+      - name: Record the published module version
+        if: ${{ !inputs.dry_run }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- moon.mod
+          git commit -m "chore: record Mooncakes release $VERSION"
+          git push origin HEAD:refs/heads/main || {
+            echo "::error::Mooncakes $VERSION is published. Reconcile moon.mod on main before dispatching again."
+            exit 1
+          }

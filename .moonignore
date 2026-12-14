@@ -1,0 +1,8 @@
+*
+!moon.mod
+!MOONCAKES.md
+!LICENSE-MOONCAKES
+!src/
+!src/core/
+!src/core/moon.pkg
+!src/core/*.mbt

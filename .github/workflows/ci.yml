@@ -42,6 +42,9 @@ jobs:
       - name: Install host dependencies
         run: npm ci --no-audit --no-fund
 
+      - name: Test Mooncakes versioning and verification
+        run: python3 -B -m unittest discover -s tests -p test_mooncakes.py
+
       - name: MoonBit check
         run: npm run check:moon
 
