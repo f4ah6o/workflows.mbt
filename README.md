@@ -449,3 +449,17 @@ differences" and the machine-readable matrix in
 [compat/capabilities.json](./compat/capabilities.json) — and
 [compat/cloudflare/VERSION.md](./compat/cloudflare/VERSION.md) for the oracle
 basis.
+
+## Mooncakes releases
+
+[Publish Mooncakes](https://github.com/f4ah6o/workflows.mbt/actions/workflows/publish-mooncakes.yml)
+runs manually on `main`. Select **Run workflow**, choose `patch` (default),
+`minor` or `major`, and enable `dry_run` to validate without publishing.
+The workflow tests the extracted archive, validates it with Mooncakes,
+publishes once, checks the exact registry version and commits only
+`moon.mod`. It uses the repository secret `MOONCAKES_CREDENTIALS_JSON`.
+
+This releases the [Apache-2.0 MoonBit module](MOONCAKES.md) independently
+of the Node.js host, npm version and GitHub release tags. If publication
+or the final push is uncertain, check `moon view f4ah6o/workflows --versions`
+and reconcile the version on main before starting a new run.
