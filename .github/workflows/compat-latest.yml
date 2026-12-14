@@ -32,21 +32,10 @@ jobs:
         with:
           node-version: 22
 
-      - name: Setup MoonBit
-        uses: hustcer/setup-moonbit@v1
-        with:
-          # binaries CDN only serves channel names; check:toolchain enforces
-          # the pin recorded in .moonbit-toolchain.json
-          version: "latest"
-          core-version: "latest"
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Install verified MoonBit toolchain
+        run: node scripts/install-toolchain.mjs
 
-      # Toolchain pin drift must not block upstream verification — the oracle
-      # check is about npm upstream, and a moon mismatch still produces
-      # complete evidence (build failure surfaces as local-runtime-failure).
       - name: Verify toolchain pin
-        continue-on-error: true
         run: npm run check:toolchain
 
       - name: Install dependencies

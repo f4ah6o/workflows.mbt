@@ -74,7 +74,9 @@ can omit the nested workers-types peer required by the Vite plugin's Wrangler.
 An invalid or missing dependency fails verification.
 
 The Linux x86_64 MoonBit pin is recorded in `.moonbit-toolchain.json`.
-The December archives are pending release. To verify local copies, set
+Run `node scripts/install-toolchain.mjs` to download and verify the
+[release archives](https://github.com/f4ah6o/workflows.mbt/releases/tag/toolchain/0.1.20261207).
+To verify local copies, set
 `MOONBIT_ASSET_DIR` to their directory and `MOON_HOME` to a new directory,
 then run `node scripts/install-toolchain.mjs`. Both archives are checked
 against the committed SHA-256 values before extraction. The packaging
