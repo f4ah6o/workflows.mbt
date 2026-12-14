@@ -1,6 +1,6 @@
 name = "f4ah6o/workflows"
 
-version = "0.1.0"
+version = "0.1.1"
 
 preferred_target = "js"
 
