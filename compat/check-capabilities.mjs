@@ -69,6 +69,7 @@ const driftLatest = loadResult("drift-latest.json");
 const manifest = JSON.parse(readFileSync(join(root, "compat/oracle/manifest.json"), "utf8"));
 
 const errors = [];
+const derivedErrors = [];
 const notes = [];
 const fail = (message) => errors.push(message);
 
@@ -259,6 +260,8 @@ for (const row of matrix.capabilities ?? []) {
           && !result.probeErrors?.[probe],
       );
     if (declared[flag] && !covered) {
+      if (oracle === "latest" && row.probes.every((id) => result.probes.includes(id)) &&
+          row.probes.some((id) => result.differences?.[id])) derivedErrors.push(row.id);
       fail(row.id + ": claims " + flag + " but differential-" + oracle + " did not pass cleanly for " + JSON.stringify(row.probes ?? []));
     }
     if (!declared[flag] && covered && result.pass) {
@@ -342,6 +345,10 @@ writeFileSync(join(resultsDir, "capability-check.json"), JSON.stringify({
   checkedAt: new Date().toISOString(),
   requirementStates,
   coverageGaps: { uncoveredUpstreamItems: uncovered.sort() },
+  errors,
+  derivedErrors,
+  latestRunId: differential.latest?.runId ?? null,
+  latestFreshness: oracleFreshness.latest,
   pass: errors.length === 0,
 }, null, 2) + "\n");
 

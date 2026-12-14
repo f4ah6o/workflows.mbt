@@ -15,7 +15,7 @@ import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const catalog = JSON.parse(readFileSync(join(root, "compat/probes/catalog.json"), "utf8"));
-const differentialProbes = probesForCandidate(catalog, { versions: { workersTypes: "5.20260928.1" } });
+const differentialProbes = probesForCandidate(catalog, { mode: "latest", versions: { workersTypes: "5.20260928.1" } });
 
 function dir() {
   return mkdtempSync(join(tmpdir(), "wfmbt-ops-"));

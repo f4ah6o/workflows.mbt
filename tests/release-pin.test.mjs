@@ -10,11 +10,13 @@ import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 
-test("release workflow installs the vendored toolchain, not the latest channel", () => {
-  const release = readFileSync(join(root, ".github/workflows/release.yml"), "utf8");
-  assert.match(release, /install-toolchain\.mjs/, "release.yml must install via scripts/install-toolchain.mjs");
-  assert.doesNotMatch(release, /version:\s*["']?latest/, "release.yml must not request a floating toolchain channel");
-});
+for (const workflow of ["ci", "compat-latest", "release"]) {
+  test(workflow + " installs the verified MoonBit toolchain", () => {
+    const yaml = readFileSync(join(root, ".github/workflows", workflow + ".yml"), "utf8");
+    assert.match(yaml, /run: node scripts\/install-toolchain\.mjs/);
+    assert.doesNotMatch(yaml, /setup-moonbit|version:\s*["']?latest/);
+  });
+}
 
 test("toolchain pin file records immutable release assets with sha256", () => {
   const pin = JSON.parse(readFileSync(join(root, ".moonbit-toolchain.json"), "utf8"));

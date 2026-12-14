@@ -19,6 +19,9 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const basicConfig = join(root, "fixtures/cloudflare-basic/wrangler.jsonc");
 const e2eConfig = join(root, "fixtures/e2e/wrangler.jsonc");
 const cli = join(root, "host/cli.mjs");
+// A killed executor may hold its 30-second lease until expiry. Allow time
+// for the replacement process to claim and finish the replay afterwards.
+const replayTimeout = 45_000;
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -205,7 +208,7 @@ test("durable replay and durable sleep survive SIGKILL without rerunning A/B", a
       instance.id,
     );
     return rows[0]?.status === "complete" ? rows[0] : null;
-  }, { timeout: 30_000 });
+  }, { timeout: replayTimeout });
 
   assert.equal(counter.counts.get("/A"), 1);
   assert.equal(counter.counts.get("/B"), 1);
@@ -255,7 +258,7 @@ test("retry attempts and retry timer survive runtime process restart", async (t)
       instance.id,
     );
     return rows[0]?.status === "complete";
-  }, { timeout: 30_000 });
+  }, { timeout: replayTimeout });
 
   const attempts = dbSnapshot(
     paths.storagePath,
@@ -428,7 +431,7 @@ test("restart during Promise.all replays committed branches without rerunning ca
       instance.id,
     );
     return row?.status === "complete";
-  }, { timeout: 30_000 });
+  }, { timeout: replayTimeout });
 
   assert.equal(counter.counts.get("/parallel-A"), 1);
   assert.equal(counter.counts.get("/parallel-B"), 1);
@@ -512,7 +515,7 @@ test("rollback runs in reverse order and resumes after SIGKILL without rerunning
       instance.id,
     );
     return row?.status === "terminated" ? row : null;
-  }, { timeout: 30_000 });
+  }, { timeout: replayTimeout });
   await stopChild(second, "SIGTERM");
 
   assert.equal(terminal.rollback_outcome, "complete");
@@ -1199,7 +1202,7 @@ test("structured non-JSON step values preserve types across SIGKILL replay", asy
       instance.id,
     );
     return row?.status === "complete";
-  }, { timeout: 30_000 });
+  }, { timeout: replayTimeout });
   await stopChild(second, "SIGTERM");
 
   const verify = await openRuntime(e2eConfig, paths);
@@ -1261,7 +1264,7 @@ test("outer step.do makes Promise.race winner durable across replay", async (t) 
       instance.id,
     );
     return row?.status === "complete" ? row : null;
-  }, { timeout: 30_000 });
+  }, { timeout: replayTimeout });
   await stopChild(second, "SIGTERM");
 
   const verify = await openRuntime(e2eConfig, paths);

@@ -187,16 +187,31 @@ if (report) {
     ? [...candidateInventory.api.map((item) => ({ ...item, kind: "api" })),
        ...candidateInventory.config.map((item) => ({ ...item, kind: "config" }))]
     : [];
+  // Overlay only reviewed changes. Any further change, including a removal
+  // of an added member, must still be reported.
+  const expected = { api: baselines.api.items, config: baselines.config.items };
+  if (mode === "latest") {
+    const overlay = loadJson(join(root, "compat/oracle/inventory-latest.json"));
+    for (const kind of ["api", "config"]) {
+      const map = new Map(expected[kind].map((item) => [item.id, item]));
+      for (const [id, contract] of Object.entries(overlay)) {
+        if (id.startsWith("wrangler.") === (kind === "config")) map.set(id, { id, contract });
+      }
+      expected[kind] = [...map.values()];
+    }
+  }
   const classifiedItems = items.map((item) => ({
     id: item.id,
     kind: item.kind,
     fingerprint: item.contract?.fingerprint ?? null,
+    membersHash: item.contract?.membersHash,
     profile: classRows[item.id]?.profile ?? null,
     target: classRows[item.id]?.target ?? null,
   }));
   writeFileSync(join(resultsDir, "inventory-" + mode + ".json"), JSON.stringify({
     formatVersion: 1,
     mode,
+    runId: process.env.WORKFLOWS_MBT_RUN_ID ?? null,
     checkedAt: new Date().toISOString(),
     candidateId: candidateStatus?.id ?? null,
     status: candidateInventory ? "ok" : "extraction-failed",
@@ -207,11 +222,12 @@ if (report) {
   writeFileSync(join(resultsDir, "inventory-diff-" + mode + ".json"), JSON.stringify({
     formatVersion: 1,
     mode,
+    runId: process.env.WORKFLOWS_MBT_RUN_ID ?? null,
     checkedAt: new Date().toISOString(),
     candidateId: candidateStatus?.id ?? null,
     status: candidateInventory ? "ok" : "extraction-failed",
-    api: candidateInventory ? diffInventory(baselines.api.items, candidateInventory.api, "upstream-api") : null,
-    config: candidateInventory ? diffInventory(baselines.config.items, candidateInventory.config, "upstream-config") : null,
+    api: candidateInventory ? diffInventory(expected.api, candidateInventory.api, "upstream-api") : null,
+    config: candidateInventory ? diffInventory(expected.config, candidateInventory.config, "upstream-config") : null,
   }, null, 2) + "\n");
 }
 

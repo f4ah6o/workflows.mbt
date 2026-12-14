@@ -1,0 +1,354 @@
+{
+  "global.BlobOptions": {
+    "fingerprint": "fnv1a:2bf87889",
+    "membersHash": "fnv1a:a0bdfa17"
+  },
+  "global.CacheContext": {
+    "fingerprint": "fnv1a:0a8ee607",
+    "membersHash": "fnv1a:17258bd1"
+  },
+  "global.ContainerStartupOptions": {
+    "fingerprint": "fnv1a:7edc30b7",
+    "membersHash": null
+  },
+  "global.DurableObjectNamespaceGetDurableObjectOptions": {
+    "fingerprint": "fnv1a:a1a6ba2b",
+    "membersHash": "fnv1a:06bf3eec"
+  },
+  "global.DurableObjectRetryOptions": {
+    "fingerprint": "fnv1a:0e23af69",
+    "membersHash": "fnv1a:6172ec28"
+  },
+  "global.EmailMessage": {
+    "fingerprint": "fnv1a:45311cf4",
+    "membersHash": "fnv1a:feaf34c8"
+  },
+  "global.ExecutionContext": {
+    "fingerprint": "fnv1a:6c48cfbf",
+    "membersHash": "fnv1a:c658ac56"
+  },
+  "global.ExecutionContext.mapVirtualHost": {
+    "fingerprint": "fnv1a:690e26b9",
+    "membersHash": null
+  },
+  "global.FileOptions": {
+    "fingerprint": "fnv1a:44bf68e4",
+    "membersHash": "fnv1a:e285d642"
+  },
+  "global.ForwardableEmailMessage": {
+    "fingerprint": "fnv1a:3ef1b23c",
+    "membersHash": "fnv1a:497ea16d"
+  },
+  "global.Rpc.Serializable": {
+    "fingerprint": "fnv1a:7b7cd76e",
+    "membersHash": "fnv1a:ed1de263"
+  },
+  "global.Socket": {
+    "fingerprint": "fnv1a:215e634b",
+    "membersHash": "fnv1a:b69ab5c5"
+  },
+  "global.Span": {
+    "fingerprint": "fnv1a:d9c4e20b",
+    "membersHash": "fnv1a:1dcc9d1e"
+  },
+  "global.SqlStorageCursor": {
+    "fingerprint": "fnv1a:2a0395b1",
+    "membersHash": "fnv1a:9b9aab5a"
+  },
+  "global.TailStream.Onset": {
+    "fingerprint": "fnv1a:2605c20b",
+    "membersHash": "fnv1a:8fb63601"
+  },
+  "global.TraceItem": {
+    "fingerprint": "fnv1a:446fbe46",
+    "membersHash": "fnv1a:be9eefe3"
+  },
+  "global.TraceItemOnHibernateEventInfo": {
+    "fingerprint": "fnv1a:a5e04e6c",
+    "membersHash": "fnv1a:f8a35e19"
+  },
+  "global.Tracing": {
+    "fingerprint": "fnv1a:57f3d889",
+    "membersHash": "fnv1a:ddce4b01"
+  },
+  "global.TracingSpanContext": {
+    "fingerprint": "fnv1a:31a9f336",
+    "membersHash": "fnv1a:08327b28"
+  },
+  "global.TracingSpanLink": {
+    "fingerprint": "fnv1a:c68e90cb",
+    "membersHash": "fnv1a:aa259143"
+  },
+  "global.URL": {
+    "fingerprint": "fnv1a:109d6b1f",
+    "membersHash": "fnv1a:507459dc"
+  },
+  "global.WebSocket": {
+    "fingerprint": "fnv1a:5154cc98",
+    "membersHash": "fnv1a:1a7fe2ba"
+  },
+  "global.Workflow": {
+    "fingerprint": "fnv1a:2a505161",
+    "membersHash": "fnv1a:0b5ca39a"
+  },
+  "global.Workflow.createBatch": {
+    "fingerprint": "fnv1a:e09cb182",
+    "membersHash": null
+  },
+  "global.WorkflowBatchCreateOptions": {
+    "fingerprint": "fnv1a:75c57f63",
+    "membersHash": "fnv1a:c4ad4a96"
+  },
+  "global.WorkflowBatchCreateOptions.variant-0": {
+    "fingerprint": "fnv1a:148de4cb",
+    "membersHash": null
+  },
+  "global.WorkflowBatchCreateOptions.variant-1": {
+    "fingerprint": "fnv1a:baefcd21",
+    "membersHash": null
+  },
+  "global.WorkflowBatchCreateResult": {
+    "fingerprint": "fnv1a:fd7fd0e2",
+    "membersHash": "fnv1a:124d17a8"
+  },
+  "global.WorkflowBatchCreateResult.created": {
+    "fingerprint": "fnv1a:53707e9a",
+    "membersHash": null
+  },
+  "global.WorkflowBatchCreateResult.errors": {
+    "fingerprint": "fnv1a:c4a992dd",
+    "membersHash": null
+  },
+  "wrangler.d1_databases": {
+    "fingerprint": "sha256:b407188a7fb5ab5ee948466999b2409a67fb6f4814b9ef60cdbefc9296b6b2a9",
+    "membersHash": "fnv1a:37726075"
+  },
+  "wrangler.d1_databases.jurisdiction": {
+    "fingerprint": "sha256:00404e686415370f1711c4d7acfa2905444d3cf23cef2e10c47d445ebe690f96",
+    "membersHash": null
+  },
+  "wrangler.env": {
+    "fingerprint": "sha256:4d78be80c26932e6d89e2c574b272f80fd060988d2ae6d3deabb02f0bf485f2b",
+    "membersHash": "fnv1a:58f0bb0b"
+  },
+  "wrangler.env.analytics": {
+    "fingerprint": "sha256:c3bc74b1206f7b42ee1e2fe0faa4d3e0b53427ade2c5b4007770af50bd9eaec6",
+    "membersHash": "fnv1a:991453ce"
+  },
+  "wrangler.env.analytics_engine_datasets": {
+    "fingerprint": "sha256:99fb1bf506aef970eb35b307f36fea02c0bf161f28d024d7ba7d36c360d4f241",
+    "membersHash": "fnv1a:9b57a77c"
+  },
+  "wrangler.env.analytics_engine_datasets.remote": {
+    "fingerprint": "sha256:7cb541e84f226754a46c21c79f131fa2898354e1242456e6fd1c162bce319553",
+    "membersHash": null
+  },
+  "wrangler.env.analytics.binding": {
+    "fingerprint": "sha256:00404e686415370f1711c4d7acfa2905444d3cf23cef2e10c47d445ebe690f96",
+    "membersHash": null
+  },
+  "wrangler.env.analytics.remote": {
+    "fingerprint": "sha256:7cb541e84f226754a46c21c79f131fa2898354e1242456e6fd1c162bce319553",
+    "membersHash": null
+  },
+  "wrangler.env.assets": {
+    "fingerprint": "sha256:6415b3532e99d49c6663266222e075ce8baf59ba86a37908d6875290aee1809f",
+    "membersHash": "fnv1a:a14446a6"
+  },
+  "wrangler.env.assets.base_path": {
+    "fingerprint": "sha256:00404e686415370f1711c4d7acfa2905444d3cf23cef2e10c47d445ebe690f96",
+    "membersHash": null
+  },
+  "wrangler.env.containers": {
+    "fingerprint": "sha256:d9ec9762fb52cae0324709e3a9c788c83962c0f24897f83a06716cdcdfd7a5b1",
+    "membersHash": "fnv1a:fc7cf445"
+  },
+  "wrangler.env.containers.constraints": {
+    "fingerprint": "sha256:926d29d9b876a4a7a99fd1b87341e29b8676eafa14c548ff95c0716b369258d8",
+    "membersHash": "fnv1a:cf638683"
+  },
+  "wrangler.env.d1_databases": {
+    "fingerprint": "sha256:b407188a7fb5ab5ee948466999b2409a67fb6f4814b9ef60cdbefc9296b6b2a9",
+    "membersHash": "fnv1a:37726075"
+  },
+  "wrangler.env.d1_databases.jurisdiction": {
+    "fingerprint": "sha256:00404e686415370f1711c4d7acfa2905444d3cf23cef2e10c47d445ebe690f96",
+    "membersHash": null
+  },
+  "wrangler.env.exports": {
+    "fingerprint": "sha256:17d8482773255260afa2e312591bfac3f949e81e8b2a239ccc3e25e81d435385",
+    "membersHash": null
+  },
+  "wrangler.env.federated_credentials": {
+    "fingerprint": "sha256:082d57bad118bcd1e83c4638eea7bb5e1567f16a6e43b442bba02797c30e6fe6",
+    "membersHash": "fnv1a:b7c0bbbc"
+  },
+  "wrangler.env.federated_credentials.provider": {
+    "fingerprint": "sha256:dc4d641702b0f8e79431631e0f8bc2d8e920450e7a92fcc811f8061b8581f8e5",
+    "membersHash": null
+  },
+  "wrangler.env.hyperdrive": {
+    "fingerprint": "sha256:fe70f0bcf9cddeee7380433ccc4a644fe43dc9a4e6d173f08490cc66f40d1d0c",
+    "membersHash": "fnv1a:695f5927"
+  },
+  "wrangler.env.hyperdrive.remote": {
+    "fingerprint": "sha256:7cb541e84f226754a46c21c79f131fa2898354e1242456e6fd1c162bce319553",
+    "membersHash": null
+  },
+  "wrangler.env.images": {
+    "fingerprint": "sha256:1e0738a2890f28e48202e10317e5ff85bc091265be769380937d712f22859380",
+    "membersHash": "fnv1a:30e13c8c"
+  },
+  "wrangler.env.images.url_transformations": {
+    "fingerprint": "sha256:4275461aa053fd9a1839a1c16cbf978f8c4939095a0729d5f4d346b71193b6d2",
+    "membersHash": "fnv1a:c58d273c"
+  },
+  "wrangler.env.k2": {
+    "fingerprint": "sha256:a94533cd4fc20d7e13ede451a426a4e8c6f21cb3bb7d4ebc78a7a50ada258408",
+    "membersHash": "fnv1a:2cbcdeb4"
+  },
+  "wrangler.env.k2.binding": {
+    "fingerprint": "sha256:00404e686415370f1711c4d7acfa2905444d3cf23cef2e10c47d445ebe690f96",
+    "membersHash": null
+  },
+  "wrangler.env.k2.remote": {
+    "fingerprint": "sha256:7cb541e84f226754a46c21c79f131fa2898354e1242456e6fd1c162bce319553",
+    "membersHash": null
+  },
+  "wrangler.env.k2.stream": {
+    "fingerprint": "sha256:00404e686415370f1711c4d7acfa2905444d3cf23cef2e10c47d445ebe690f96",
+    "membersHash": null
+  },
+  "wrangler.env.oidc_tokens": {
+    "fingerprint": "sha256:dc92edec2fe30e5024147f8ba5e85e260bc4d933b7f23bea65b0ff8aebc19c10",
+    "membersHash": "fnv1a:195ad38c"
+  },
+  "wrangler.env.oidc_tokens.alg": {
+    "fingerprint": "sha256:3498438b8fa0cdae1da47fb9e94fc4eb9834985619b04bb60a3ac2bd74db97df",
+    "membersHash": null
+  },
+  "wrangler.env.oidc_tokens.audience": {
+    "fingerprint": "sha256:00404e686415370f1711c4d7acfa2905444d3cf23cef2e10c47d445ebe690f96",
+    "membersHash": null
+  },
+  "wrangler.env.oidc_tokens.binding": {
+    "fingerprint": "sha256:00404e686415370f1711c4d7acfa2905444d3cf23cef2e10c47d445ebe690f96",
+    "membersHash": null
+  },
+  "wrangler.env.otlp": {
+    "fingerprint": "sha256:c3bc74b1206f7b42ee1e2fe0faa4d3e0b53427ade2c5b4007770af50bd9eaec6",
+    "membersHash": "fnv1a:991453ce"
+  },
+  "wrangler.env.otlp.binding": {
+    "fingerprint": "sha256:00404e686415370f1711c4d7acfa2905444d3cf23cef2e10c47d445ebe690f96",
+    "membersHash": null
+  },
+  "wrangler.env.otlp.remote": {
+    "fingerprint": "sha256:7cb541e84f226754a46c21c79f131fa2898354e1242456e6fd1c162bce319553",
+    "membersHash": null
+  },
+  "wrangler.env.previews": {
+    "fingerprint": "sha256:b254ce2136305adf0951d8338a77c907bfd927e516e2b07dc766fc2c73f29a16",
+    "membersHash": "fnv1a:5efd184f"
+  },
+  "wrangler.env.previews.analytics": {
+    "fingerprint": "sha256:c3bc74b1206f7b42ee1e2fe0faa4d3e0b53427ade2c5b4007770af50bd9eaec6",
+    "membersHash": "fnv1a:991453ce"
+  },
+  "wrangler.env.previews.analytics_engine_datasets": {
+    "fingerprint": "sha256:99fb1bf506aef970eb35b307f36fea02c0bf161f28d024d7ba7d36c360d4f241",
+    "membersHash": "fnv1a:9b57a77c"
+  },
+  "wrangler.env.previews.cache": {
+    "fingerprint": "sha256:2d2bac1fe4659b810ea54c539bcf5c25d1999bdf8f2ea97fd5d4101e90c2af7a",
+    "membersHash": "fnv1a:0177980b"
+  },
+  "wrangler.env.previews.containers": {
+    "fingerprint": "sha256:d9ec9762fb52cae0324709e3a9c788c83962c0f24897f83a06716cdcdfd7a5b1",
+    "membersHash": "fnv1a:fc7cf445"
+  },
+  "wrangler.env.previews.d1_databases": {
+    "fingerprint": "sha256:b407188a7fb5ab5ee948466999b2409a67fb6f4814b9ef60cdbefc9296b6b2a9",
+    "membersHash": "fnv1a:37726075"
+  },
+  "wrangler.env.previews.federated_credentials": {
+    "fingerprint": "sha256:082d57bad118bcd1e83c4638eea7bb5e1567f16a6e43b442bba02797c30e6fe6",
+    "membersHash": "fnv1a:b7c0bbbc"
+  },
+  "wrangler.env.previews.hyperdrive": {
+    "fingerprint": "sha256:fe70f0bcf9cddeee7380433ccc4a644fe43dc9a4e6d173f08490cc66f40d1d0c",
+    "membersHash": "fnv1a:695f5927"
+  },
+  "wrangler.env.previews.images": {
+    "fingerprint": "sha256:6251d84795c696dc7f458aa2503759ebd6d9e494c74553f5f729349b34f403f9",
+    "membersHash": "fnv1a:991453ce"
+  },
+  "wrangler.env.previews.k2": {
+    "fingerprint": "sha256:a94533cd4fc20d7e13ede451a426a4e8c6f21cb3bb7d4ebc78a7a50ada258408",
+    "membersHash": "fnv1a:2cbcdeb4"
+  },
+  "wrangler.env.previews.limits": {
+    "fingerprint": "sha256:2d2bac1fe4659b810ea54c539bcf5c25d1999bdf8f2ea97fd5d4101e90c2af7a",
+    "membersHash": "fnv1a:0177980b"
+  },
+  "wrangler.env.previews.logpush": {
+    "fingerprint": "sha256:2d2bac1fe4659b810ea54c539bcf5c25d1999bdf8f2ea97fd5d4101e90c2af7a",
+    "membersHash": "fnv1a:0177980b"
+  },
+  "wrangler.env.previews.observability": {
+    "fingerprint": "sha256:2d2bac1fe4659b810ea54c539bcf5c25d1999bdf8f2ea97fd5d4101e90c2af7a",
+    "membersHash": "fnv1a:0177980b"
+  },
+  "wrangler.env.previews.oidc_tokens": {
+    "fingerprint": "sha256:dc92edec2fe30e5024147f8ba5e85e260bc4d933b7f23bea65b0ff8aebc19c10",
+    "membersHash": "fnv1a:195ad38c"
+  },
+  "wrangler.env.previews.otlp": {
+    "fingerprint": "sha256:c3bc74b1206f7b42ee1e2fe0faa4d3e0b53427ade2c5b4007770af50bd9eaec6",
+    "membersHash": "fnv1a:991453ce"
+  },
+  "wrangler.env.previews.placement": {
+    "fingerprint": "sha256:2d2bac1fe4659b810ea54c539bcf5c25d1999bdf8f2ea97fd5d4101e90c2af7a",
+    "membersHash": "fnv1a:0177980b"
+  },
+  "wrangler.env.previews.realtimekit": {
+    "fingerprint": "sha256:db869db0e66c9655a262de6de4cdbbc6b8c4842fc149b8908865dd3b4804e655",
+    "membersHash": "fnv1a:392ad68d"
+  },
+  "wrangler.env.previews.workflows": {
+    "fingerprint": "sha256:234b3f5a2fb30f604310088c7b35b882505808d66e7fcffa6b106b6fab7c5015",
+    "membersHash": "fnv1a:0931dfe2"
+  },
+  "wrangler.env.realtimekit": {
+    "fingerprint": "sha256:db869db0e66c9655a262de6de4cdbbc6b8c4842fc149b8908865dd3b4804e655",
+    "membersHash": "fnv1a:392ad68d"
+  },
+  "wrangler.env.realtimekit.app_id": {
+    "fingerprint": "sha256:00404e686415370f1711c4d7acfa2905444d3cf23cef2e10c47d445ebe690f96",
+    "membersHash": null
+  },
+  "wrangler.env.realtimekit.binding": {
+    "fingerprint": "sha256:00404e686415370f1711c4d7acfa2905444d3cf23cef2e10c47d445ebe690f96",
+    "membersHash": null
+  },
+  "wrangler.env.realtimekit.remote": {
+    "fingerprint": "sha256:7cb541e84f226754a46c21c79f131fa2898354e1242456e6fd1c162bce319553",
+    "membersHash": null
+  },
+  "wrangler.env.workflows": {
+    "fingerprint": "sha256:234b3f5a2fb30f604310088c7b35b882505808d66e7fcffa6b106b6fab7c5015",
+    "membersHash": "fnv1a:0931dfe2"
+  },
+  "wrangler.env.workflows.jurisdiction": {
+    "fingerprint": "sha256:4dd59e77a5494cf587e411c1e06cdcd1ea461c4ef5bcaf3b1c148f3a61f68457",
+    "membersHash": null
+  },
+  "wrangler.workflows": {
+    "fingerprint": "sha256:234b3f5a2fb30f604310088c7b35b882505808d66e7fcffa6b106b6fab7c5015",
+    "membersHash": "fnv1a:0931dfe2"
+  },
+  "wrangler.workflows.jurisdiction": {
+    "fingerprint": "sha256:4dd59e77a5494cf587e411c1e06cdcd1ea461c4ef5bcaf3b1c148f3a61f68457",
+    "membersHash": null
+  }
+}

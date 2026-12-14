@@ -39,3 +39,7 @@ export async function batchCreateTypes(binding: Workflow<Params>) {
   // @ts-expect-error Workflow parameter type is preserved.
   await binding.createBatch({ instances: [{ params: { value: "bad" } }] });
 }
+
+export function virtualHost(ctx: ExecutionContext, target: Fetcher): string {
+  return ctx.mapVirtualHost(target, 8080);
+}

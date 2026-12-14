@@ -84,6 +84,25 @@ test("local tracing policy is explicit, validated, and overridden by the runtime
   writeFileSync(configPath, JSON.stringify({ main: "index.ts", workflows: [{ name: "trace", binding: "TRACE", class_name: "Trace" }] }));
   const localPath = join(root, "workflows.mbt.json");
   assert.equal(loadProjectConfig(configPath).tracingScope, "callback");
+  writeFileSync(localPath, JSON.stringify({ compatibility: { profile: "latest" } }));
+  assert.equal(loadProjectConfig(configPath).tracingScope, "invocation");
+  assert.equal(loadProjectConfig(configPath, { compatProfile: "pinned" }).tracingScope, "callback");
+  assert.throws(() => loadProjectConfig(configPath, { compatProfile: "next" }), /profile/);
+  writeFileSync(localPath, JSON.stringify({ compatibility: { profile: "latest", tracingScope: "callback" } }));
+  const config = (jurisdiction) => {
+    writeFileSync(configPath, JSON.stringify({ main: "index.ts", workflows: [
+      { name: "trace", binding: "TRACE", class_name: "Trace", jurisdiction },
+    ] }));
+    return loadProjectConfig(configPath);
+  };
+  assert.throws(() => config("invalid"), /jurisdiction/);
+  for (const jurisdiction of ["eu", "fedramp", "us"]) {
+    assert.equal(config(jurisdiction).workflows[0].jurisdiction, jurisdiction);
+  }
+  const latest = loadProjectConfig(configPath);
+  assert.equal(latest.tracingScope, "callback");
+  const ctx = new WorkerExecutionContext({ config: latest });
+  assert.match(ctx.mapVirtualHost({ fetch() {} }, 8080), /^[a-f0-9]{32}\.workers\.alt:8080$/);
   writeFileSync(localPath, JSON.stringify({ compatibility: { tracingScope: "invocation" } }));
   assert.equal(loadProjectConfig(configPath).tracingScope, "invocation");
   assert.equal(loadProjectConfig(configPath, { tracingScope: "callback" }).tracingScope, "callback");

@@ -134,11 +134,15 @@ function localSettings(root, overrides) {
       'workflows.mbt.json storage.url is required when storage.type is "postgres"',
     );
   }
+  const { profile = "pinned", tracingScope } = local?.compatibility ?? {};
+  const { compatProfile = profile, tracingScope: scope = tracingScope } = overrides;
+  if (!["pinned", "latest"].includes(compatProfile)) {
+    throw new TypeError('compatibility.profile must be "pinned" or "latest"');
+  }
   return {
+    compatProfile,
     local,
-    tracingScope: resolveTracingScope(overrides.tracingScope === undefined
-      ? local?.compatibility?.tracingScope
-      : overrides.tracingScope),
+    tracingScope: resolveTracingScope(scope === undefined && compatProfile === "latest" ? "invocation" : scope),
     storageType,
     storageUrl,
     storageSchema,
@@ -149,6 +153,7 @@ function localSettings(root, overrides) {
 
 function commonLocalFields(settings) {
   return {
+    compatProfile: settings.compatProfile,
     tracingScope: settings.tracingScope,
     localAdapters: settings.local?.adapters ?? {},
     retentionPolicy: resolveRetentionPolicy(settings.local),
@@ -164,8 +169,17 @@ function commonLocalFields(settings) {
   };
 }
 
-function normalizeWranglerWorkflows(entries) {
+function jurisdictionFields(value, settings) {
+  if (settings.compatProfile !== "latest" || value === undefined) return {};
+  if (!["eu", "fedramp", "us"].includes(value)) {
+    throw new TypeError("Workflow jurisdiction must be eu, fedramp or us");
+  }
+  return { jurisdiction: value };
+}
+
+function normalizeWranglerWorkflows(entries, settings) {
   return entries.map((workflow) => ({
+    ...jurisdictionFields(workflow.jurisdiction, settings),
     name: workflow.name,
     binding: workflow.binding,
     bindings: [workflow.binding],
@@ -225,7 +239,7 @@ function loadWranglerProjectConfig(absoluteConfig, overrides) {
     vars: (envName == null ? wrangler.vars : overlay.vars) ?? {},
     localDevEnv,
     requiredSecrets,
-    workflows: normalizeWranglerWorkflows(workflowEntries),
+    workflows: normalizeWranglerWorkflows(workflowEntries, settings),
     kvNamespaces: ((envName == null ? wrangler.kv_namespaces : overlay.kv_namespaces) ?? [])
       .map((kv) => ({ binding: kv?.binding }))
       .filter(({ binding }) => typeof binding === "string" && binding.length > 0),
@@ -259,7 +273,7 @@ function normalizeCloudflareRetention(value) {
   };
 }
 
-function normalizeCloudflareWorkflows(worker) {
+function normalizeCloudflareWorkflows(worker, settings) {
   const exportsConfig = worker.exports ?? {};
   const env = worker.env ?? {};
   const workflows = [];
@@ -284,6 +298,7 @@ function normalizeCloudflareWorkflows(worker) {
         ? workflowExport.schedules
         : [workflowExport.schedules];
     workflows.push({
+      ...jurisdictionFields(workflowExport.jurisdiction, settings),
       name: workflowExport.name,
       binding: bindings[0],
       bindings,
@@ -381,7 +396,7 @@ function loadCloudflareProjectConfig(absoluteConfig, overrides) {
     vars,
     localDevEnv,
     requiredSecrets,
-    workflows: normalizeCloudflareWorkflows(worker),
+    workflows: normalizeCloudflareWorkflows(worker, settings),
     kvNamespaces,
     d1Databases,
     r2Buckets,

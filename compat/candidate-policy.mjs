@@ -1,13 +1,14 @@
 // Versioned local behavior for the actually resolved upstream candidate.
-// Unknown candidates keep the pinned default so new drift stays observable.
+// Latest has a reviewed profile. Older standalone candidates use the legacy defaults.
 export function tracingScopeFor(candidate) {
+  if (candidate?.mode === "latest") return "invocation";
   return ["1.62.4", "1.62.5", "1.63.1"].includes(candidate?.versions?.vitePlugin)
     ? "invocation" : "callback";
 }
 
 export function probeApplies(probe, candidate) {
   if (probe.differential === false) return false;
-  if (!probe.minimumWorkersTypes) return true;
+  if (candidate?.mode === "latest" || !probe.minimumWorkersTypes) return true;
   // Without candidate evidence, require all probes (never silently weaken a
   // validator or claim that a new API is unavailable).
   if (!candidate?.versions?.workersTypes) return true;

@@ -31,7 +31,7 @@ async function freePort() {
 }
 
 test(`real cf Workflow tracing scope matches local policy for Vite plugin ${pluginVersion}`, { timeout: 120_000 }, async (t) => {
-  const scope = verifiedScopes[pluginVersion];
+  const scope = candidate?.mode === "latest" ? "invocation" : verifiedScopes[pluginVersion];
   assert.ok(scope, `Classify the tracing policy for unverified Vite plugin ${pluginVersion} before adding it here`);
   const temp = mkdtempSync(join(tmpdir(), "workflows-tracing-oracle-"));
   let child;

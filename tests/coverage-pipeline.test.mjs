@@ -314,6 +314,17 @@ test("gate passes when current coverage matches the baseline", () => {
   assert.equal(JSON.parse(readFileSync(join(dirPath, "results", "coverage-gate.json"), "utf8")).status, "pass");
 });
 
+test("a separate latest measurement does not pin the PR baseline to a registry release", () => {
+  const root = dir();
+  const results = seedPinnedRun(root);
+  const env = coverageEnv(root);
+  const write = run("compat/coverage.mjs", ["--update-baseline"], env);
+  assert.equal(write.status, 0, write.stderr);
+  writeResult(results, "differential-latest.json", differentialResult("latest", { candidateId: "next" }));
+  const gate = run("compat/coverage.mjs", gateArgs(root, join(root, "baseline.json")), env);
+  assert.equal(gate.status, 0, gate.stderr);
+});
+
 test("gate fails on an uncovered VERIFIED numerator drop", () => {
   const dirPath = dir();
   seedPinnedRun(dirPath);

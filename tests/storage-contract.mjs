@@ -4,6 +4,8 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import test from "node:test";
+import { WorkflowRuntime } from "../host/engine.mjs";
+import { WorkflowBinding } from "../host/binding.mjs";
 
 export function storageContractTests(label, open) {
   const workflow = {
@@ -450,6 +452,25 @@ export function storageContractTests(label, open) {
     assert.equal(storage.getStream("stream-1"), null);
     storage.abandonStream("stream-2");
     assert.equal(storage.getStream("stream-2"), null);
+  });
+
+  test(`${label}: latest batch retention uses integer deadlines`, async (t) => {
+    const storage = open(t);
+    storage.registerWorkflow(workflow);
+    const runtime = new WorkflowRuntime({
+      storage, config: { workflows: [workflow], compatProfile: "latest" }, kernel: null, env: {},
+    });
+    const binding = new WorkflowBinding(runtime, workflow);
+    for (const [value, ms] of [[0, 0], [-1, 0], ["-1 second", 0], [1.5, 2], ["1.5", 2]]) {
+      const result = await binding.createBatch({ count: 1, retention: { successRetention: value } });
+      const row = storage.getInstanceByPublic(workflow.name, result.created[0].id);
+      assert.equal(row.success_retention_ms, ms);
+      storage.setInstanceStatus(row.id, "complete");
+      const deadline = storage.getInstance(row.id).expires_at;
+      assert.ok(deadline != null);
+      assert.equal(storage.deleteExpired(deadline - 1), 0);
+      assert.equal(storage.deleteExpired(deadline), 1);
+    }
   });
 
   test(`${label}: retention expiry deletes instances`, (t) => {

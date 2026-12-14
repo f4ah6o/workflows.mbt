@@ -19,6 +19,7 @@ function runTypecheck(t, { latest = false, wrongCount = false, removeMessageBatc
   mkdirSync(join(typesRoot, "experimental"), { recursive: true });
   let source = readFileSync(join(pinnedTypes, "experimental/index.d.ts"), "utf8");
   if (latest) {
+    source += "\ninterface ExecutionContext<Props = unknown> { mapVirtualHost(fetcher: Fetcher, port: number): string; }\n";
     const legacy = "  public createBatch(\n    batch: WorkflowInstanceCreateOptions<PARAMS>[],";
     assert.ok(source.includes(legacy), "pinned Workflow array signature is the fixture anchor");
     source = source.replace(legacy, `  public createBatch(\n    options: WorkflowBatchCreateOptions<PARAMS>,\n  ): Promise<WorkflowBatchCreateResult>;\n${legacy}`);

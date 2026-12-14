@@ -19,6 +19,8 @@
 // acquisition-failure / toolchain-failure / incomplete-evidence; this script
 // exits non-zero unless the verdict is compatible.
 
+import { writeFileSync } from "node:fs";
+import { resultsDirFor } from "./candidate.mjs";
 import { spawnSync } from "node:child_process";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -35,7 +37,7 @@ function run(script, args) {
     env,
     cwd: root,
   });
-  const status = result.status ?? 1;
+  const status = result.status ?? 2;
   return { script, args, status, durationMs: Date.now() - started, error: result.error?.message ?? null };
 }
 
@@ -53,5 +55,5 @@ phases.push({ name: "update-candidate", ...run("compat/update-candidate.mjs", ["
 
 const summary = Object.fromEntries(phases.map((phase) => [phase.name, phase.status]));
 console.log("run " + runId + " phase exits: " + JSON.stringify(summary));
-const verdict = phases.find((phase) => phase.name === "verdict");
-if (verdict.status !== 0) process.exitCode = 1;
+writeFileSync(join(resultsDirFor(), "latest-phases.json"), JSON.stringify({ runId, summary }));
+if (phases.some((phase) => phase.status !== 0)) process.exitCode = 1;

@@ -109,20 +109,30 @@ function gitCommit(rootDir = root) {
 // workerd, esbuild...) as installed, not a spec read from package.json.
 function flattenLs(node, into = {}) {
   for (const [name, info] of Object.entries(node?.dependencies ?? {})) {
+    if (info?.extraneous) continue;
     if (info?.version && into[name] == null) into[name] = info.version;
     if (info?.dependencies) flattenLs(info, into);
   }
   return into;
 }
 
-async function npmLsGraph(dir, env = process.env) {
+export async function npmLsGraph(dir, env = process.env) {
   const npm = npmCommand(["ls", "--json", "--all", "--long=false"], { env });
-  const { stdout } = await execFileP(npm.command, npm.args, {
+  const result = await execFileP(npm.command, npm.args, {
     cwd: dir,
     env,
     maxBuffer: 32 * 1024 * 1024,
+  }).catch((error) => {
+    if (error.code !== 1) throw error;
+    const report = JSON.parse(error.stdout);
+    if (report.error?.code !== "ELSPROBLEMS" || !report.problems?.length ||
+        !report.problems.every((issue) => issue.startsWith("extraneous: "))) throw error;
+    return error;
   });
-  const parsed = JSON.parse(stdout);
+  const parsed = JSON.parse(result.stdout);
+  if (parsed.problems?.some((issue) => !issue.startsWith("extraneous: "))) {
+    throw new Error("npm ls reported an inconsistent dependency graph");
+  }
   const flat = flattenLs(parsed);
   const count = Object.keys(flat).length;
   const interesting = {};
@@ -356,6 +366,7 @@ export async function resolveLatest(rootDir = root, resultsDir = resultsDirFor(r
   const candidate = {
     formatVersion: 1,
     mode: "latest",
+    runId: process.env.WORKFLOWS_MBT_RUN_ID ?? null,
     status: "ok",
     resolvedAt: new Date().toISOString(),
     source: {
