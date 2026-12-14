@@ -95,6 +95,7 @@ export class WorkflowRuntime {
     env = {},
     envName = null,
     modeName = null,
+    compatProfile,
     tracingScope,
     kernelPath = resolve(packageRoot, "dist/workflows_core.mjs"),
     storage: storageOverride = null,
@@ -105,6 +106,7 @@ export class WorkflowRuntime {
       buildDir,
       envName,
       modeName,
+      compatProfile,
       tracingScope,
     });
     const kernel = await loadKernel(kernelPath);
@@ -1450,8 +1452,8 @@ class ExecutionContext {
     }
 
     if (decision.timer && this.kernel.deadlineReady(Date.now(), decision.timer.wake_at)) {
-      // Cloudflare delivers a plain Error("Execution timed out after <ms>ms").
-      const error = new Error(`Execution timed out after ${timeoutMs}ms`);
+      const prefix = this.runtime.config.compatProfile === "latest" ? "WorkflowTimeoutError: " : "";
+      const error = new Error(`${prefix}Execution timed out after ${timeoutMs}ms`);
       this.storage.timeoutEventStep(
         identity, serializeError(error), this.runtime.executorId,
       );

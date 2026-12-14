@@ -62,7 +62,7 @@ function batchRetentionMilliseconds(value) {
   return Number(match[1]) * (units[match[2]] ?? 1);
 }
 
-function validateBatchInstance(options) {
+function validateBatchInstance(options, latest) {
   if (!isObject(options)) {
     throw batchError(`Invalid input: expected object, received ${valueType(options)}`);
   }
@@ -84,11 +84,13 @@ function validateBatchInstance(options) {
           continue;
         }
         const ms = batchRetentionMilliseconds(value);
-        if (!Number.isFinite(ms) || ms <= 0 || (typeof value === "number" && !Number.isInteger(value))) {
+        const invalidPinned = ms <= 0 || (typeof value === "number" && !Number.isInteger(value));
+        if (!Number.isFinite(ms) || (!latest && invalidPinned)) {
           issues.push(RETENTION_DURATION_ERROR);
           continue;
         }
-        retention[key] = ms;
+        // Both storage backends use integer millisecond deadlines. Never expire early.
+        retention[key] = latest ? Math.max(0, Math.ceil(ms)) : ms;
       }
     }
   }
@@ -173,7 +175,7 @@ export class WorkflowBinding {
       }
       // Validate every position before creating anything. Invalid options reject
       // the call; duplicate IDs are the indexed partial-error result cases.
-      batch = batch.map(validateBatchInstance);
+      batch = batch.map((item) => validateBatchInstance(item, this.runtime.config?.compatProfile === "latest"));
       // Local workflow params use JSON persistence, which is narrower than
       // Workers RPC values (e.g. BigInt/cycles). Snapshot every payload before
       // writing, so a local serialization rejection cannot create half a batch.

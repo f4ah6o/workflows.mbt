@@ -13,11 +13,10 @@ on:
 
 permissions:
   contents: read
-  issues: write
 
 # The drift-state cache is a shared state machine: overlapping runs (push
 # racing a schedule, two dispatches) would restore the same prior state,
-# race findIssue/createIssue, and save divergent run-id caches. Serialize.
+# save divergent run-id caches. Serialize.
 concurrency:
   group: compat-latest
   cancel-in-progress: false
@@ -53,49 +52,29 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
 
-      # drift-state.json carries dedup/recur history + publish outcomes
-      # (issue numbers). A fresh checkout has none — restore the previous
-      # run's state so open records are not re-created/re-commented. The
-      # committed issues/open packet footers remain the rebuild fallback.
-      - name: Restore upstream-ops state
+      - name: Restore scheduled drift history
+        if: github.event_name == 'schedule'
         uses: actions/cache/restore@v4
         with:
           path: compat-results/drift-state.json
-          key: drift-state-latest-${{ github.run_id }}
+          key: drift-state-latest-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: drift-state-latest-
 
       - name: Build MoonBit JS kernel
         run: npm run build:core
 
-      # Resolves @latest once into a shared candidate, then runs typecheck,
-      # contract, differential, docs-watch, verdict, drift record and the
-      # update-candidate generator — all under one run id. Exit code reflects
-      # the verdict: a non-zero verdict marks the run red (the signal), while
-      # the `if: always()` steps below still leave the full evidence trail.
+      # The wrapper runs the strict verifier, then report (which also runs
+      # coverage). Only complete, repeated scheduled drift can warn.
       - name: Check latest Cloudflare oracle
-        run: npm run compat:latest
+        id: latest
+        run: node compat/actions-latest.mjs
 
-      # Publishes the drift packet behind the explicit gate. The publisher
-      # prechecks GitHub Issues availability and records the real outcome
-      # (created/commented/skipped/failed) in publish-*.json — an unavailable
-      # destination is never reported as a notification success.
-      - name: Record actionable drift
-        if: always()
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GITHUB_REPOSITORY: ${{ github.repository }}
-        run: node compat/drift-record.mjs --publish
-
-      # Coverage derivation for the latest oracle cell — computed, never
-      # persisted into the committed baseline (§13: baseline updates are a
-      # reviewed-PR operation, never a scheduled-run one).
-      - name: Coverage calculation
-        if: always()
-        run: node compat/coverage.mjs
-
-      - name: Generate compatibility report
-        if: always()
-        run: npm run compat:report
+      - name: Save verified scheduled history
+        if: always() && steps.latest.outputs.save == 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: compat-results/drift-state.json
+          key: drift-state-latest-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Write run summary
         if: always()
@@ -113,28 +92,12 @@ jobs:
             echo '```' >> "$GITHUB_STEP_SUMMARY"
           fi
 
-      # Persist the dedup state for the next scheduled run — the artifact
-      # upload below is evidence; this cache is the cross-run state store
-      # (fresh checkouts cannot rebuild state from packets nobody committed).
-      - name: Ensure state file exists
-        if: always()
-        run: mkdir -p compat-results && [ -f compat-results/drift-state.json ] || echo '{"keys":{}}' > compat-results/drift-state.json
-
-      - name: Save upstream-ops state
-        if: always()
-        uses: actions/cache/save@v4
-        with:
-          path: compat-results/drift-state.json
-          key: drift-state-latest-${{ github.run_id }}
-
-      # compat-results/ holds every evidence artifact: candidate manifest,
-      # phase results, verdict, drift packets, publish outcomes, proposed
-      # manifest. Retention is bounded — the drift packet (and its GitHub
-      # issue when publishing is available) is the durable record.
       - name: Upload compatibility artifacts
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: compatibility-latest
-          path: compat-results/
+          path: |
+            compat-results/
+            !compat-results/**/node_modules/**
           retention-days: 30

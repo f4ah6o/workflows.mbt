@@ -69,8 +69,16 @@ npm install
 npm run build:core       # requires the pinned MoonBit toolchain
 ```
 
-`scripts/install-toolchain.mjs` installs the pinned MoonBit toolchain from
-this repository's vendored release assets.
+Use Node 22 with npm 10 and `npm ci` for the CI dependency tree. npm 11
+can omit the nested workers-types peer required by the Vite plugin's Wrangler.
+An invalid or missing dependency fails verification.
+
+The Linux x86_64 MoonBit pin is recorded in `.moonbit-toolchain.json`.
+The December archives are pending release. To verify local copies, set
+`MOONBIT_ASSET_DIR` to their directory and `MOON_HOME` to a new directory,
+then run `node scripts/install-toolchain.mjs`. Both archives are checked
+against the committed SHA-256 values before extraction. The packaging
+command for the reviewed installation is `bash scripts/pack-toolchain.sh`.
 
 ## Architecture
 
@@ -277,6 +285,26 @@ scheduler-only operation.
 Cloudflare-side development uses `cf dev`; workflows.mbt is the independent
 fallback runtime, not a replacement command frontend for `cf`.
 
+## Local compatibility profiles
+
+Set `{"compatibility":{"profile":"latest"}}` in `workflows.mbt.json` or pass
+`--compat-profile latest`. The CLI overrides the file. The default is
+`pinned`. An explicit `tracingScope` or `--tracing-scope` overrides either
+profile's default (callback for pinned, invocation for latest).
+
+The latest profile prefixes wait timeout messages with `WorkflowTimeoutError:`
+and accepts finite numeric batch retention durations including zero,
+negative and fractional values. Local storage clamps negative durations to
+zero and rounds fractional milliseconds up. These are local expiry rules.
+The Cloudflare comparison checks input acceptance.
+
+Latest accepts and retains workflow `jurisdiction` values `eu`, `fedramp`
+and `us`. This does not provide geographic placement or data residency.
+`ctx.mapVirtualHost(fetcher, port)` produces a synthetic address only.
+There is no local virtual-host routing. After `npm run compat:latest`,
+`node compat/check-virtual-host.mjs` checks the Miniflare address format
+and verifies where a Worker fetch goes using a controlled outbound sink.
+
 ## Source compatibility fixture
 
 `fixtures/cloudflare-basic/src/index.ts` imports:
@@ -354,6 +382,15 @@ under a single run id. The run ends in a machine-readable verdict
 an upstream outage, a missing result file, or a stale record can never be
 reported as compatibility. A new upstream release therefore does not block
 unrelated pull requests just because a version number changed.
+
+Reviewed latest contracts live in `compat/oracle/*-latest.json`. The inventory
+file overlays reviewed upstream fingerprints on the pinned inventory.
+The scheduled check stores notification history in `drift-state.json`.
+A consecutive identical mismatch gives a warning while the verdict remains
+failed. New, changed and recurring mismatches fail the job. Missing history
+makes a mismatch new. Manual runs, pushes and local checks remain strict.
+See `notification.json` for the decision and `verdict-latest.json` for
+compatibility. GitHub Issues publishing is disabled in the workflow.
 
 The pinned versions live in `compat/oracle/manifest.json`. Machine-readable
 results and `compat-results/report.md` are uploaded as GitHub Actions artifacts.

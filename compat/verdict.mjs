@@ -205,6 +205,18 @@ if (oracle === "hosted" && differentialOutcome === "invalid") {
   }
 }
 
+if (oracle === "latest" && process.env.WORKFLOWS_MBT_RUN_ID && verdict === "compatible") {
+  const inventory = loadPhase("inventory-diff-latest.json", ["api", "config", "status", "candidateId", "runId"]).result;
+  if (inventory?.status !== "ok" || inventory.runId !== process.env.WORKFLOWS_MBT_RUN_ID ||
+      inventory.candidateId !== candidate.result.id) {
+    verdict = "incomplete-evidence";
+    issues.push("Latest inventory missing or stale");
+  } else if ([inventory.api, inventory.config].some((d) => d.added.length || d.changed.length || d.removed.length)) {
+    verdict = "contract-drift";
+    issues.push("Latest inventory differs from the reviewed contract");
+  }
+}
+
 if (oracle === "pinned" && verdict === "compatible") {
   const evidence = validatePinnedEvidence({ rootDir: root, resultsDir,
     runId: process.env.WORKFLOWS_MBT_RUN_ID ?? differential.result?.runId,

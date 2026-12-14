@@ -112,6 +112,14 @@ export class WorkerExecutionContext {
     this.props = props;
     this.exports = exports;
     this.tracing = createTracing(resolveTracingScope(runtime.config?.tracingScope));
+    if (runtime.config?.compatProfile === "latest") {
+      // Address generation only. Node has no workerd virtual host router.
+      this.mapVirtualHost = (fetcher, port) => {
+        if (typeof fetcher?.fetch !== "function") throw new TypeError("Expected a Fetcher");
+        if (!Number.isInteger(port) || port < 0 || port > 65535) throw new RangeError("Invalid port");
+        return crypto.randomUUID().replaceAll("-", "") + ".workers.alt:" + port;
+      };
+    }
     this.cache = undefined;
     this.access = undefined;
     this.#onAbort = onAbort;

@@ -442,6 +442,10 @@ function runGate(basePath) {
     for (const oracle of ORACLES) {
       const current = candidates[oracle];
       if (current == null) continue; // not measured this run
+      // The PR baseline explicitly leaves latest unpinned. A separate daily
+      // candidate has no identity to compare against in that case.
+      if (oracle === "latest" && proposed.candidates?.latest === null &&
+          !Object.values(proposed.profiles).some((cell) => cell.oracles?.latest)) continue;
       if (proposed.candidates?.[oracle] !== current) {
         problems.push("proposed baseline candidate for " + oracle + " (" + proposed.candidates?.[oracle] + ") does not match current run (" + current + ")");
       }

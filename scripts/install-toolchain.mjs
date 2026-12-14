@@ -14,7 +14,7 @@
 
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdirSync, readFileSync } from "node:fs";
+import { copyFileSync, mkdtempSync, mkdirSync, readFileSync } from "node:fs";
 import { appendFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -43,15 +43,15 @@ async function download(url, dest) {
   writeFileSync(dest, buffer);
 }
 
-const tmp = join(tmpdir(), "moonbit-toolchain-" + pin.moon);
-mkdirSync(tmp, { recursive: true });
+const tmp = mkdtempSync(join(tmpdir(), "moonbit-toolchain-"));
 
 for (const [asset, expected, dest] of [
   [pin.release.moonAsset, pin.release.moonSha256, join(tmp, "moonbit.tar.gz")],
   [pin.release.coreAsset, pin.release.coreSha256, join(tmp, "core.tar.gz")],
 ]) {
   const url = `https://github.com/${repo}/releases/download/${pin.release.tag}/${asset}`;
-  await download(url, dest);
+  if (process.env.MOONBIT_ASSET_DIR) copyFileSync(join(process.env.MOONBIT_ASSET_DIR, asset), dest);
+  else await download(url, dest);
   const actual = sha256(dest);
   if (actual !== expected) {
     console.error(`sha256 mismatch for ${asset}: expected ${expected}, got ${actual}`);

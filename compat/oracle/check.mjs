@@ -33,8 +33,10 @@ function gitCommit() {
 }
 
 const manifest = JSON.parse(readFileSync(join(root, "compat/oracle/manifest.json"), "utf8"));
-let expectedApi = JSON.parse(readFileSync(join(root, "compat/oracle/api-surface.json"), "utf8"));
-const expectedSchema = JSON.parse(readFileSync(join(root, "compat/oracle/wrangler-schema.json"), "utf8"));
+if (writeSnapshot && mode === "latest") throw new Error("Review latest contracts manually");
+const suffix = mode === "latest" ? "-latest" : "";
+const expectedApi = JSON.parse(readFileSync(join(root, `compat/oracle/api-surface${suffix}.json`), "utf8"));
+const expectedSchema = JSON.parse(readFileSync(join(root, `compat/oracle/wrangler-schema${suffix}.json`), "utf8"));
 
 function stripComments(text) {
   return text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
@@ -275,7 +277,10 @@ function extractSchemaSurface(schema) {
   if (!binding) throw new Error("Could not locate Wrangler workflow binding schema");
   const trackedKinds = {};
   for (const key of Object.keys(expectedSchema.trackedKinds)) {
-    trackedKinds[key] = schemaKind(binding.properties[key]);
+    const property = binding.properties[key];
+    const field = property?.$ref ? schema.definitions[property.$ref.split("/").at(-1)] : property;
+    trackedKinds[key] = schemaKind(field);
+    if (key === "jurisdiction") trackedKinds[key] += ":" + (field?.enum ?? []).slice().sort().join("|");
   }
   return { workflowBindingKeys: Object.keys(binding.properties).sort(), trackedKinds };
 }
@@ -362,12 +367,6 @@ try {
   if (!existsSync(typesPath)) throw new Error("Missing " + typesPath);
   if (!existsSync(schemaPath)) throw new Error("Missing " + schemaPath);
 
-  // A reviewed additive contract for exact verified workers-types releases.
-  // Never rewrite the pinned baseline or accept an unknown future signature.
-  const batchProfile = JSON.parse(readFileSync(join(root, "compat/oracle/batch-create-surface.json"), "utf8"));
-  if (mode === "latest" && batchProfile.workersTypes.includes(versions.workersTypes)) {
-    expectedApi = { ...expectedApi, hashes: { ...expectedApi.hashes, ...batchProfile.hashes } };
-  }
   const api = extractApiSurface(readFileSync(typesPath, "utf8"));
   if (!writeSnapshot) {
   const schema = extractSchemaSurface(JSON.parse(readFileSync(schemaPath, "utf8")));
@@ -416,8 +415,8 @@ try {
     compatibilityDate: manifest.compatibilityDate,
     versions,
     runtime: candidate.runtime ?? null,
-    baselineHash: "sha256:" + sha256File(join(root, "compat/oracle/api-surface.json")),
-    batchProfileHash: "sha256:" + sha256File(join(root, "compat/oracle/batch-create-surface.json")),
+    baselineHash: "sha256:" + sha256File(join(root, `compat/oracle/api-surface${suffix}.json`)),
+    schemaHash: "sha256:" + sha256File(join(root, `compat/oracle/wrangler-schema${suffix}.json`)),
     localSurface,
     drift,
     pass: drift.added.length === 0 && drift.removed.length === 0 && drift.changed.length === 0,
@@ -427,7 +426,7 @@ try {
   if (!result.pass) process.exitCode = 1;
   } else {
     const snapshot = { formatVersion: expectedApi.formatVersion ?? 1, source: expectedApi.source, ...api };
-    writeFileSync(join(root, "compat/oracle/api-surface.json"), JSON.stringify(snapshot, null, 2) + "\n");
+    writeFileSync(join(root, `compat/oracle/api-surface${suffix}.json`), JSON.stringify(snapshot, null, 2) + "\n");
     console.log("wrote compat/oracle/api-surface.json");
   }
 } finally {

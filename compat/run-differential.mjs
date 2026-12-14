@@ -177,6 +177,7 @@ async function collectWorkflowsMbt() {
     "--port", String(port),
     "--storage", join(temp, "workflows-mbt.sqlite"),
     "--build-dir", join(temp, "bundles"),
+    "--compat-profile", oracle,
     "--tracing-scope", tracingScope,
   ], "workflows.mbt");
   try {
@@ -235,7 +236,7 @@ try {
     candidateId: candidate.id,
     versions: candidate.versions,
     runtime: candidate.runtime ?? null,
-    localCompatibility: { tracingScope },
+    localCompatibility: { profile: oracle, tracingScope },
     probeSourceHash: "sha256:" + sha256File(join(root, "compat/probes/src/index.ts")),
     catalogHash: "sha256:" + sha256File(join(root, "compat/probes/catalog.json")),
     probes,
