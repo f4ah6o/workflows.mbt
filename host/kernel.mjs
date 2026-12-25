@@ -15,6 +15,12 @@ export async function loadKernel(path = resolve("dist/workflows_core.mjs")) {
     "wf_deadline_ready",
     "wf_can_execute_instance",
     "wf_reuse_before_restart",
+    "wf_check_receipt",
+    "wf_check_revision",
+    "wf_decide_event_delivery",
+    "wf_decide_timer",
+    "wf_decide_retry",
+    "wf_decide_recovery",
   ];
   for (const name of required) {
     if (typeof mod[name] !== "function") {
@@ -34,5 +40,11 @@ export async function loadKernel(path = resolve("dist/workflows_core.mjs")) {
     deadlineReady: mod.wf_deadline_ready,
     canExecuteInstance: mod.wf_can_execute_instance,
     reuseBeforeRestart: mod.wf_reuse_before_restart,
+    checkReceipt: mod.wf_check_receipt,
+    checkRevision: mod.wf_check_revision,
+    decideEventDelivery: mod.wf_decide_event_delivery,
+    decideTimer: mod.wf_decide_timer,
+    decideRetry: mod.wf_decide_retry,
+    decideRecovery: mod.wf_decide_recovery,
   };
 }

@@ -853,3 +853,26 @@ test("waitForEvent durable serialization preserves Date timestamp and normalizes
     /Invalid persisted waitForEvent output/,
   );
 });
+
+test("MoonBit kernel exposes reusable durable execution decision primitives", async () => {
+  const kernel = await loadKernel();
+  assert.equal(kernel.checkReceipt("", "fp-1"), "accept");
+  assert.equal(kernel.checkReceipt("fp-1", "fp-1"), "replay");
+  assert.equal(kernel.checkReceipt("fp-1", "fp-2"), "conflict");
+  assert.equal(kernel.checkRevision(-1, 3), true);
+  assert.equal(kernel.checkRevision(3, 3), true);
+  assert.equal(kernel.checkRevision(2, 3), false);
+  assert.equal(kernel.decideEventDelivery("completed", 0, 10, false), "replay");
+  assert.equal(kernel.decideEventDelivery("failed", 5, 10, true), "failed");
+  assert.equal(kernel.decideEventDelivery("waiting", 9, 10, true), "deliver");
+  assert.equal(kernel.decideEventDelivery("waiting", 10, 10, true), "wait");
+  assert.equal(kernel.decideTimer(10, 10, "waiting"), "fire");
+  assert.equal(kernel.decideTimer(9, 10, "waiting"), "wait");
+  assert.equal(kernel.decideTimer(20, 10, "fired"), "ignore");
+  assert.equal(kernel.decideRetry(1, 3, false), "retry");
+  assert.equal(kernel.decideRetry(4, 3, false), "fail");
+  assert.equal(kernel.decideRetry(1, 3, true), "fail");
+  assert.equal(kernel.decideRecovery("complete", true, true), "skip");
+  assert.equal(kernel.decideRecovery("waiting", false, false), "wait");
+  assert.equal(kernel.decideRecovery("waiting", true, false), "resume");
+});

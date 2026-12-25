@@ -104,3 +104,109 @@ pub fn reuse_before_restart(
 ) -> Bool {
   step_ordinal < target_ordinal
 }
+
+///|
+/// Idempotency receipt check shared by durable hosts and BPMS command gateways.
+/// Returns "accept" when no prior receipt exists, "replay" when the fingerprint
+/// matches, or "conflict" when the same idempotency key is reused with a
+/// different payload fingerprint.
+#export_name("wf_check_receipt")
+pub fn check_receipt(
+  existing_fingerprint : String,
+  incoming_fingerprint : String,
+) -> String {
+  if existing_fingerprint == "" {
+    "accept"
+  } else if existing_fingerprint == incoming_fingerprint {
+    "replay"
+  } else {
+    "conflict"
+  }
+}
+
+///|
+/// Optimistic concurrency revision check. A negative expected_revision disables
+/// the check; otherwise expected_revision must equal actual_revision.
+#export_name("wf_check_revision")
+pub fn check_revision(
+  expected_revision : Int32,
+  actual_revision : Int32,
+) -> Bool {
+  expected_revision < 0 || expected_revision == actual_revision
+}
+
+///|
+/// Deterministic durable event delivery decision matching storage deadline
+/// ordering (`created_at < deadline_ms`).
+/// Returns "replay", "failed", "deliver", or "wait".
+#export_name("wf_decide_event_delivery")
+pub fn decide_event_delivery(
+  step_state : String,
+  event_created_at_ms : Double,
+  deadline_ms : Double,
+  has_event : Bool,
+) -> String {
+  if step_state == "completed" {
+    "replay"
+  } else if step_state == "failed" {
+    "failed"
+  } else if has_event && event_created_at_ms < deadline_ms {
+    "deliver"
+  } else {
+    "wait"
+  }
+}
+
+///|
+/// Deterministic durable timer firing decision.
+/// Returns "ignore" for non-waiting timers, "fire" when now_ms >= wake_at_ms,
+/// or "wait" otherwise.
+#export_name("wf_decide_timer")
+pub fn decide_timer(
+  now_ms : Double,
+  wake_at_ms : Double,
+  status : String,
+) -> String {
+  if status != "waiting" {
+    "ignore"
+  } else if deadline_ready(now_ms, wake_at_ms) {
+    "fire"
+  } else {
+    "wait"
+  }
+}
+
+///|
+/// Deterministic retry decision after a failed attempt (1-origin).
+/// Returns "fail" when non_retryable is true or attempt exceeds retry_limit,
+/// or "retry" otherwise.
+#export_name("wf_decide_retry")
+pub fn decide_retry(
+  attempt : Int32,
+  retry_limit : Int32,
+  non_retryable : Bool,
+) -> String {
+  if non_retryable || attempt > retry_limit {
+    "fail"
+  } else {
+    "retry"
+  }
+}
+
+///|
+/// Deterministic recovery decision for durable execution instances after host
+/// restart. Returns "skip", "wait", or "resume".
+#export_name("wf_decide_recovery")
+pub fn decide_recovery(
+  status : String,
+  has_due_timer : Bool,
+  has_pending_event : Bool,
+) -> String {
+  if !can_execute_instance(status) {
+    "skip"
+  } else if status == "waiting" && !has_due_timer && !has_pending_event {
+    "wait"
+  } else {
+    "resume"
+  }
+}

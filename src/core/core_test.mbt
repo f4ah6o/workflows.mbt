@@ -49,3 +49,39 @@ test "replay and timer decisions are deterministic" {
   inspect(reuse_before_restart(2, 3), content="true")
   inspect(reuse_before_restart(3, 3), content="false")
 }
+
+///|
+test "reusable durable primitives: receipt and revision checks" {
+  inspect(check_receipt("", "fp-1"), content="accept")
+  inspect(check_receipt("fp-1", "fp-1"), content="replay")
+  inspect(check_receipt("fp-1", "fp-2"), content="conflict")
+  inspect(check_revision(-1, 5), content="true")
+  inspect(check_revision(5, 5), content="true")
+  inspect(check_revision(4, 5), content="false")
+}
+
+///|
+test "reusable durable primitives: event delivery, timer, retry, and recovery" {
+  inspect(decide_event_delivery("completed", 0.0, 10.0, false), content="replay")
+  inspect(decide_event_delivery("failed", 5.0, 10.0, true), content="failed")
+  inspect(decide_event_delivery("waiting", 9.0, 10.0, true), content="deliver")
+  inspect(decide_event_delivery("waiting", 10.0, 10.0, true), content="wait")
+  inspect(decide_event_delivery("waiting", 15.0, 10.0, true), content="wait")
+  inspect(decide_event_delivery("waiting", 5.0, 10.0, false), content="wait")
+
+  inspect(decide_timer(10.0, 10.0, "waiting"), content="fire")
+  inspect(decide_timer(9.0, 10.0, "waiting"), content="wait")
+  inspect(decide_timer(20.0, 10.0, "fired"), content="ignore")
+
+  inspect(decide_retry(1, 3, false), content="retry")
+  inspect(decide_retry(3, 3, false), content="retry")
+  inspect(decide_retry(4, 3, false), content="fail")
+  inspect(decide_retry(1, 3, true), content="fail")
+
+  inspect(decide_recovery("complete", true, true), content="skip")
+  inspect(decide_recovery("paused", true, true), content="skip")
+  inspect(decide_recovery("waiting", false, false), content="wait")
+  inspect(decide_recovery("waiting", true, false), content="resume")
+  inspect(decide_recovery("waiting", false, true), content="resume")
+  inspect(decide_recovery("running", false, false), content="resume")
+}
