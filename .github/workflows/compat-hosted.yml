@@ -31,10 +31,10 @@ jobs:
         if: env.CF_API_TOKEN == '' || env.CF_ACCOUNT_ID == ''
         run: echo "hosted canary deferred — see docs/hosted-canary.md"
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         if: env.CF_API_TOKEN != '' && env.CF_ACCOUNT_ID != ''
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         if: env.CF_API_TOKEN != '' && env.CF_ACCOUNT_ID != ''
         with:
           node-version: 22
@@ -62,7 +62,7 @@ jobs:
       # records share the drift-state.json keyspace per oracle.
       - name: Restore upstream-ops state
         if: env.CF_API_TOKEN != '' && env.CF_ACCOUNT_ID != ''
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: compat-results/drift-state.json
           key: drift-state-hosted-${{ github.run_id }}
@@ -107,14 +107,14 @@ jobs:
 
       - name: Save upstream-ops state
         if: always() && env.CF_API_TOKEN != '' && env.CF_ACCOUNT_ID != ''
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: compat-results/drift-state.json
           key: drift-state-hosted-${{ github.run_id }}
 
       - name: Upload canary artifacts
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: compatibility-hosted
           path: compat-results/
