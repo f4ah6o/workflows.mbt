@@ -235,7 +235,10 @@ function runtimeTests(label, makeStorage) {
       if (current.status === "errored") return current;
       return null;
     });
-    assert.match(String(badResult.error), /Invalid persisted waitForEvent timestamp/);
+    assert.match(
+      typeof badResult.error === "string" ? badResult.error : (badResult.error?.message ?? JSON.stringify(badResult.error)),
+      /Invalid persisted waitForEvent timestamp/,
+    );
   });
 }
 
