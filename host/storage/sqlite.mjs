@@ -794,13 +794,21 @@ export class SQLiteStorage extends Storage {
       const step = this.ensureStepInner(
         identity, ordinal, "waiting", config, eventType,
       );
-      if (step.state === "completed") return { step, event: null, timer: null };
+      if (step.state === "completed" || step.state === "failed") {
+        return { step, event: null, timer: null };
+      }
+
+      // Persisted event-timeout timer defines the authoritative deadline across
+      // executor restarts; events at or after effectiveDeadline are ineligible
+      // (matching wf_deadline_ready: now >= wake_at) and stay unconsumed.
+      const existingTimer = this.getTimer(identity, "event-timeout");
+      const effectiveDeadline = existingTimer ? Number(existingTimer.wake_at) : Number(wakeAt);
 
       const event = this.db.prepare(`
         SELECT * FROM events
-        WHERE instance_id=? AND type=? AND consumed_at IS NULL
-        ORDER BY id LIMIT 1
-      `).get(identity.instanceId, eventType);
+        WHERE instance_id=? AND type=? AND consumed_at IS NULL AND created_at < ?
+        ORDER BY created_at ASC, id ASC LIMIT 1
+      `).get(identity.instanceId, eventType, effectiveDeadline);
 
       if (event) {
         const consumedAt = Date.now();
@@ -819,9 +827,9 @@ export class SQLiteStorage extends Storage {
         return { step: this.getStep(identity), event, timer: null };
       }
 
-      let timer = this.getTimer(identity, "event-timeout");
+      let timer = existingTimer;
       if (!timer) {
-        this.putTimerInner(identity, "event-timeout", wakeAt);
+        this.putTimerInner(identity, "event-timeout", effectiveDeadline);
         timer = this.getTimer(identity, "event-timeout");
       }
       return { step: this.getStep(identity), event: null, timer };
@@ -843,12 +851,13 @@ export class SQLiteStorage extends Storage {
     })();
   }
 
-  addEvent(instanceId, type, payload) {
+  addEvent(instanceId, type, payload, createdAt = Date.now()) {
     const now = Date.now();
+    const eventTime = Number.isFinite(Number(createdAt)) ? Math.trunc(Number(createdAt)) : now;
     this.db.transaction(() => {
       this.db.prepare(`
         INSERT INTO events(instance_id, type, payload, created_at) VALUES(?, ?, ?, ?)
-      `).run(instanceId, type, payload, now);
+      `).run(instanceId, type, payload, eventTime);
       const waiting = this.db.prepare(`
         SELECT 1 FROM steps
         WHERE instance_id=? AND type='waitForEvent' AND state='waiting' AND event_type=?
