@@ -968,6 +968,28 @@ export class WorkflowRuntime {
   }
 }
 
+export function normalizeWaitForEventValue(value) {
+  if (!value || typeof value !== "object") {
+    throw new Error("Invalid persisted waitForEvent output");
+  }
+  const raw = value.timestamp;
+  let timestamp;
+  if (raw instanceof Date) {
+    timestamp = raw;
+  } else if (typeof raw === "string") {
+    // Normalize legacy persisted ISO-8601 timestamps to Date on replay.
+    timestamp = new Date(raw);
+  } else if (typeof raw === "number" && Number.isFinite(raw)) {
+    timestamp = new Date(raw);
+  } else {
+    throw new Error("Invalid persisted waitForEvent timestamp");
+  }
+  if (Number.isNaN(timestamp.getTime())) {
+    throw new Error("Invalid persisted waitForEvent timestamp");
+  }
+  return raw instanceof Date ? value : { ...value, timestamp };
+}
+
 class ExecutionContext {
   constructor(runtime, instance, { rollbackHydration = false } = {}) {
     this.runtime = runtime;
@@ -1415,7 +1437,7 @@ class ExecutionContext {
     const identity = this.nextIdentity("waitForEvent", name);
     const existing = this.storage.getStep(identity);
     this.adoptPersistedOrdinal(identity, existing);
-    if (existing?.state === "completed") return decodeDurableValue(existing.output);
+    if (existing?.state === "completed") return normalizeWaitForEventValue(decodeDurableValue(existing.output));
     if (existing?.state === "failed") throw deserializeError(existing.error);
     if (this.rollbackHydration) {
       throw new SuspendExecution("rollback-hydration-boundary");
@@ -1438,7 +1460,7 @@ class ExecutionContext {
           {
             type: event.type,
             payload: JSON.parse(event.payload),
-            timestamp: new Date(event.created_at).toISOString(),
+            timestamp: new Date(Number(event.created_at)),
           },
           `event "${options.type}"`,
         ),
@@ -1447,8 +1469,7 @@ class ExecutionContext {
 
     if (decision.event) {
       const step = this.storage.getStep(identity);
-      const value = decodeDurableValue(step.output);
-      return { ...value, timestamp: new Date(value.timestamp) };
+      return normalizeWaitForEventValue(decodeDurableValue(step.output));
     }
 
     if (decision.timer && this.kernel.deadlineReady(Date.now(), decision.timer.wake_at)) {

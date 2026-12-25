@@ -8,7 +8,7 @@ import { dirname, join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { loadProjectConfig } from "../host/config.mjs";
-import { WorkflowRuntime } from "../host/engine.mjs";
+import { WorkflowRuntime, normalizeWaitForEventValue } from "../host/engine.mjs";
 import { runDoctor } from "../host/doctor.mjs";
 import { loadLocalDevEnv } from "../host/env.mjs";
 import { connectSocket } from "../host/socket.mjs";
@@ -808,4 +808,42 @@ test("check-release-tag fails when the tag differs from package.json version", (
   const mismatch = spawnSync(process.execPath, [script, "v0.0.0-never"], { encoding: "utf8" });
   assert.equal(mismatch.status, 1);
   assert.match(mismatch.stderr, /does not match/);
+});
+
+test("waitForEvent durable serialization preserves Date timestamp and normalizes legacy ISO strings", () => {
+  const ts = new Date("2026-09-26T12:34:56.789Z");
+  const encoded = encodeDurableValue({
+    type: "approved",
+    payload: { count: 2, ok: true, tags: ["a", "b"] },
+    timestamp: ts,
+  });
+  const decoded = normalizeWaitForEventValue(decodeDurableValue(encoded));
+  assert.ok(decoded.timestamp instanceof Date);
+  assert.equal(decoded.timestamp.getTime(), ts.getTime());
+  assert.deepEqual(decoded.payload, { count: 2, ok: true, tags: ["a", "b"] });
+
+  // Legacy persisted format stored timestamp as an ISO string
+  const legacyEncoded = encodeDurableValue({
+    type: "approved",
+    payload: { legacy: true },
+    timestamp: ts.toISOString(),
+  });
+  const normalizedLegacy = normalizeWaitForEventValue(decodeDurableValue(legacyEncoded));
+  assert.ok(normalizedLegacy.timestamp instanceof Date);
+  assert.equal(normalizedLegacy.timestamp.getTime(), ts.getTime());
+  assert.deepEqual(normalizedLegacy.payload, { legacy: true });
+
+  // Invalid persisted timestamps fail deterministically
+  for (const bad of [
+    { type: "approved", payload: {}, timestamp: "not-a-valid-date" },
+    { type: "approved", payload: {}, timestamp: new Date(Number.NaN) },
+    { type: "approved", payload: {}, timestamp: null },
+    { type: "approved", payload: {} },
+  ]) {
+    const encodedBad = encodeDurableValue(bad);
+    assert.throws(
+      () => normalizeWaitForEventValue(decodeDurableValue(encodedBad)),
+      /Invalid persisted waitForEvent timestamp/,
+    );
+  }
 });
