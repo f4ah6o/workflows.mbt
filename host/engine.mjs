@@ -968,8 +968,26 @@ export class WorkflowRuntime {
   }
 }
 
+const STRICT_ISO_TIMESTAMP_RE =
+  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/;
+
+function parseEventCreatedAt(createdAt) {
+  if (createdAt === null || createdAt === undefined || createdAt === "") {
+    throw new Error("Invalid event created_at timestamp");
+  }
+  const ms = typeof createdAt === "bigint" ? Number(createdAt) : Number(createdAt);
+  if (!Number.isFinite(ms)) {
+    throw new Error("Invalid event created_at timestamp");
+  }
+  const date = new Date(ms);
+  if (Number.isNaN(date.getTime())) {
+    throw new Error("Invalid event created_at timestamp");
+  }
+  return date;
+}
+
 export function normalizeWaitForEventValue(value) {
-  if (!value || typeof value !== "object") {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
     throw new Error("Invalid persisted waitForEvent output");
   }
   const raw = value.timestamp;
@@ -977,7 +995,10 @@ export function normalizeWaitForEventValue(value) {
   if (raw instanceof Date) {
     timestamp = raw;
   } else if (typeof raw === "string") {
-    // Normalize legacy persisted ISO-8601 timestamps to Date on replay.
+    // Normalize legacy persisted ISO-8601 timestamps strictly to Date on replay.
+    if (!STRICT_ISO_TIMESTAMP_RE.test(raw)) {
+      throw new Error("Invalid persisted waitForEvent timestamp");
+    }
     timestamp = new Date(raw);
   } else if (typeof raw === "number" && Number.isFinite(raw)) {
     timestamp = new Date(raw);
@@ -1460,7 +1481,7 @@ class ExecutionContext {
           {
             type: event.type,
             payload: JSON.parse(event.payload),
-            timestamp: new Date(Number(event.created_at)),
+            timestamp: parseEventCreatedAt(event.created_at),
           },
           `event "${options.type}"`,
         ),

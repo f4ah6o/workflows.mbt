@@ -4,7 +4,7 @@
 // otherwise. Each PostgreSQL storage gets its own schema so concurrent runs
 // never share tables; the schemas are dropped when the file finishes.
 import assert from "node:assert/strict";
-import { mkdtempSync, existsSync } from "node:fs";
+import { mkdtempSync, existsSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import test, { after } from "node:test";
@@ -46,12 +46,11 @@ function runtimeTests(label, makeStorage) {
       t.skip("requires the built kernel (npm run build:core)");
       return;
     }
-    const config = loadProjectConfig(e2eConfig, {
-      buildDir: mkdtempSync(join(tmpdir(), "workflows-mbt-bundles-")),
-    });
+    const buildDir = mkdtempSync(join(tmpdir(), "workflows-mbt-bundles-"));
+    t.after(() => rmSync(buildDir, { recursive: true, force: true }));
+    const config = loadProjectConfig(e2eConfig, { buildDir });
     const kernel = await loadKernel(kernelPath);
     const storage = makeStorage();
-    t.after(() => storage.close());
     const runtime = new WorkflowRuntime({ config, kernel, storage, env: {} });
     await runtime.prepare();
     t.after(() => runtime.close());
@@ -96,9 +95,13 @@ function runtimeTests(label, makeStorage) {
       return;
     }
     const workDir = mkdtempSync(join(tmpdir(), "workflows-mbt-event-ts-"));
+    const buildDir = mkdtempSync(join(tmpdir(), "workflows-mbt-bundles-"));
+    t.after(() => {
+      rmSync(workDir, { recursive: true, force: true });
+      rmSync(buildDir, { recursive: true, force: true });
+    });
     const mainFile = join(workDir, "index.mjs");
     const wranglerFile = join(workDir, "wrangler.jsonc");
-    const { writeFileSync } = await import("node:fs");
     writeFileSync(
       mainFile,
       `export class EventReplayWorkflow {
@@ -107,7 +110,6 @@ function runtimeTests(label, makeStorage) {
     if (!(ev.timestamp instanceof Date)) {
       throw new Error("Expected Date timestamp on initial/replay, got " + typeof ev.timestamp);
     }
-    const msBefore = ev.timestamp.getTime();
     const afterStep = await step.do("record-step", async () => ({
       ms: ev.timestamp.getTime(),
       isDate: ev.timestamp instanceof Date,
@@ -115,7 +117,6 @@ function runtimeTests(label, makeStorage) {
     }));
     await step.sleep("pause-before-replay", "25 milliseconds");
     return {
-      initialMs: msBefore,
       afterStepMs: afterStep.ms,
       afterStepIsDate: afterStep.isDate,
       replayIsDate: ev.timestamp instanceof Date,
@@ -137,27 +138,28 @@ function runtimeTests(label, makeStorage) {
       }),
     );
 
-    const config = loadProjectConfig(wranglerFile, {
-      buildDir: mkdtempSync(join(tmpdir(), "workflows-mbt-bundles-")),
-    });
+    const config = loadProjectConfig(wranglerFile, { buildDir });
     const kernel = await loadKernel(kernelPath);
-    const storage = makeStorage();
-    t.after(() => storage.close());
-    const runtime1 = new WorkflowRuntime({ config, kernel, storage, env: {} });
+    const reopenable = makeStorage({ reopenable: true });
+    const storage1 = reopenable.open();
+    const runtime1 = new WorkflowRuntime({ config, kernel, storage: storage1, env: {} });
     await runtime1.prepare();
 
-    // 1. Initial delivery + step.do + sleep + restart + replay
+    // 1. Initial delivery + step.do + sleep + restart (fresh connection) + replay
     const instId = `${label}-evts-${Date.now()}`;
     await runtime1.trigger("event-replay", { id: instId, params: {} });
     assert.equal(runtime1.instanceStatus(instId).status, "waiting");
+    const beforeSend = Date.now();
     await runtime1.sendEvent(instId, {
       type: "approved",
       payload: { ticket: 42, nested: { ok: true } },
     });
+    const afterSend = Date.now();
     await runtime1.runPending();
     await runtime1.close();
 
-    const runtime2 = new WorkflowRuntime({ config, kernel, storage, env: {} });
+    const storage2 = reopenable.open();
+    const runtime2 = new WorkflowRuntime({ config, kernel, storage: storage2, env: {} });
     await runtime2.prepare();
     t.after(() => runtime2.close());
     const finished = await poll(async () => {
@@ -169,14 +171,14 @@ function runtimeTests(label, makeStorage) {
     });
     assert.equal(finished.output.afterStepIsDate, true);
     assert.equal(finished.output.replayIsDate, true);
-    assert.equal(finished.output.initialMs, finished.output.replayMs);
     assert.equal(finished.output.afterStepMs, finished.output.replayMs);
+    assert.ok(finished.output.replayMs >= beforeSend && finished.output.replayMs <= afterSend);
     assert.deepEqual(finished.output.payload, { ticket: 42, nested: { ok: true } });
 
     // 2. Legacy ISO string timestamp stored in completed waitForEvent step replays as Date
     const legacyId = `${label}-evts-legacy-${Date.now()}`;
     const legacyIso = "2026-09-26T08:15:30.250Z";
-    storage.createInstance({ id: legacyId, workflowName: "event-replay", payload: "{}" });
+    storage2.createInstance({ id: legacyId, workflowName: "event-replay", payload: "{}" });
     const waitIdentity = {
       instanceId: legacyId,
       stepKey: kernel.stepKey(legacyId, "waitForEvent", "wait-approval", 1),
@@ -184,8 +186,8 @@ function runtimeTests(label, makeStorage) {
       name: "wait-approval",
       count: 1,
     };
-    storage.ensureStep(waitIdentity, 1, "completed", JSON.stringify({ type: "approved" }), "approved");
-    storage.updateStep(waitIdentity, {
+    storage2.ensureStep(waitIdentity, 1, "completed", JSON.stringify({ type: "approved" }), "approved");
+    storage2.updateStep(waitIdentity, {
       state: "completed",
       output: encodeDurableValue({
         type: "approved",
@@ -208,7 +210,7 @@ function runtimeTests(label, makeStorage) {
 
     // 3. Invalid persisted timestamp fails deterministically
     const badId = `${label}-evts-bad-${Date.now()}`;
-    storage.createInstance({ id: badId, workflowName: "event-replay", payload: "{}" });
+    storage2.createInstance({ id: badId, workflowName: "event-replay", payload: "{}" });
     const badIdentity = {
       instanceId: badId,
       stepKey: kernel.stepKey(badId, "waitForEvent", "wait-approval", 1),
@@ -216,8 +218,8 @@ function runtimeTests(label, makeStorage) {
       name: "wait-approval",
       count: 1,
     };
-    storage.ensureStep(badIdentity, 1, "completed", JSON.stringify({ type: "approved" }), "approved");
-    storage.updateStep(badIdentity, {
+    storage2.ensureStep(badIdentity, 1, "completed", JSON.stringify({ type: "approved" }), "approved");
+    storage2.updateStep(badIdentity, {
       state: "completed",
       output: encodeDurableValue({
         type: "approved",
@@ -243,9 +245,11 @@ storageContractTests("sqlite", (t) => {
   t.after(() => storage.close());
   return storage;
 });
-runtimeTests("sqlite", () => {
+runtimeTests("sqlite", (opts) => {
   const dir = mkdtempSync(join(tmpdir(), "workflows-mbt-sqlite-"));
-  return new SQLiteStorage(join(dir, "workflows.db"));
+  const dbPath = join(dir, "workflows.db");
+  if (opts?.reopenable) return { open: () => new SQLiteStorage(dbPath) };
+  return new SQLiteStorage(dbPath);
 });
 
 const pgUrl = process.env.WORKFLOWS_POSTGRES_URL;
@@ -276,7 +280,14 @@ if (pgUrl == null) {
   });
 
   storageContractTests("postgres", openPostgres);
-  runtimeTests("postgres", () => openPostgres({ after() {} }));
+  runtimeTests("postgres", (opts) => {
+    if (opts?.reopenable) {
+      const schema = `wf_test_${Date.now().toString(36)}_${(seq += 1)}`;
+      schemas.push(schema);
+      return { open: () => new PostgresStorage(pgUrl, { schema }) };
+    }
+    return openPostgres({ after() {} });
+  });
 
   test("postgres: concurrent executors cannot claim one instance", async (t) => {
     // Two separate connections to the same schema race the same claim.

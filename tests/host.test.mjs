@@ -833,9 +833,11 @@ test("waitForEvent durable serialization preserves Date timestamp and normalizes
   assert.equal(normalizedLegacy.timestamp.getTime(), ts.getTime());
   assert.deepEqual(normalizedLegacy.payload, { legacy: true });
 
-  // Invalid persisted timestamps fail deterministically
+  // Invalid persisted timestamps (including lenient non-ISO strings) fail deterministically
   for (const bad of [
     { type: "approved", payload: {}, timestamp: "not-a-valid-date" },
+    { type: "approved", payload: {}, timestamp: "2026" },
+    { type: "approved", payload: {}, timestamp: "1/2/3" },
     { type: "approved", payload: {}, timestamp: new Date(Number.NaN) },
     { type: "approved", payload: {}, timestamp: null },
     { type: "approved", payload: {} },
@@ -846,4 +848,8 @@ test("waitForEvent durable serialization preserves Date timestamp and normalizes
       /Invalid persisted waitForEvent timestamp/,
     );
   }
+  assert.throws(
+    () => normalizeWaitForEventValue([]),
+    /Invalid persisted waitForEvent output/,
+  );
 });
