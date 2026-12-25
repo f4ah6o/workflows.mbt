@@ -487,4 +487,72 @@ export function storageContractTests(label, open) {
     assert.equal(storage.deleteExpired(Date.now() + 10_000), 1);
     assert.equal(storage.getInstance(instance.id), null);
   });
+
+  test(`${label}: waitForEvent enforces event deadline ordering across restarts and preserves late events`, (t) => {
+    const storage = open(t);
+    storage.registerWorkflow(workflow);
+    const encode = (ev) => JSON.stringify({ type: ev.type, payload: JSON.parse(ev.payload), createdAt: Number(ev.created_at) });
+
+    // 1. Event arrives AFTER deadline (T=15 > T=10), executor restarts at T=20:
+    //    must NOT consume the late event; subsequent waiter with later deadline consumes it.
+    const lateInst = storage.createInstance({ id: `late-${randomUUID()}`, workflowName: workflow.name, payload: "{}" });
+    const wait1 = { instanceId: lateInst.id, stepKey: `${lateInst.id}/waitForEvent/w1/1`, type: "waitForEvent", name: "w1", count: 1 };
+    const t0 = 1_700_000_000_000;
+    const deadline1 = t0 + 10_000;
+    const initial = storage.waitForEvent(wait1, 1, "{}", "approved", deadline1, encode);
+    assert.equal(initial.event, null);
+    assert.equal(Number(initial.timer.wake_at), deadline1);
+
+    // Event arrives after deadline (T=15)
+    storage.addEvent(lateInst.id, "approved", JSON.stringify({ seq: "late" }), deadline1 + 5_000);
+    // Restarted executor calls waitForEvent at T=20 with a fresh wakeAt; persisted deadline1 must win
+    const afterRestart = storage.waitForEvent(wait1, 1, "{}", "approved", deadline1 + 20_000, encode);
+    assert.equal(afterRestart.event, null);
+    assert.equal(Number(afterRestart.timer.wake_at), deadline1);
+
+    // Timeout wait1, then wait2 (deadline = T+60s) consumes the unconsumed late event
+    storage.timeoutEventStep(wait1, JSON.stringify({ name: "Error", message: "timeout" }));
+    // Timed-out step must not consume even if re-invoked
+    const afterTimeout = storage.waitForEvent(wait1, 1, "{}", "approved", deadline1 + 60_000, encode);
+    assert.equal(afterTimeout.event, null);
+    assert.equal(afterTimeout.step.state, "failed");
+
+    const wait2 = { instanceId: lateInst.id, stepKey: `${lateInst.id}/waitForEvent/w2/1`, type: "waitForEvent", name: "w2", count: 1 };
+    const nextWait = storage.waitForEvent(wait2, 2, "{}", "approved", deadline1 + 60_000, encode);
+    assert.ok(nextWait.event);
+    assert.deepEqual(JSON.parse(nextWait.event.payload), { seq: "late" });
+
+    // 2. Event arrives EXACTLY AT deadline (T=10 === effectiveDeadline): ineligible (must time out)
+    const exactInst = storage.createInstance({ id: `exact-${randomUUID()}`, workflowName: workflow.name, payload: "{}" });
+    const exactWait = { instanceId: exactInst.id, stepKey: `${exactInst.id}/waitForEvent/w1/1`, type: "waitForEvent", name: "w1", count: 1 };
+    storage.waitForEvent(exactWait, 1, "{}", "approved", deadline1, encode);
+    storage.addEvent(exactInst.id, "approved", JSON.stringify({ seq: "at-deadline" }), deadline1);
+    const exactDecision = storage.waitForEvent(exactWait, 1, "{}", "approved", deadline1 + 10_000, encode);
+    assert.equal(exactDecision.event, null);
+    assert.equal(Number(exactDecision.timer.wake_at), deadline1);
+
+    // 3. Event arrives BEFORE deadline (T=9 < T=10), executor restarts at T=20: must succeed
+    const beforeInst = storage.createInstance({ id: `before-${randomUUID()}`, workflowName: workflow.name, payload: "{}" });
+    const beforeWait = { instanceId: beforeInst.id, stepKey: `${beforeInst.id}/waitForEvent/w1/1`, type: "waitForEvent", name: "w1", count: 1 };
+    storage.waitForEvent(beforeWait, 1, "{}", "approved", deadline1, encode);
+    storage.addEvent(beforeInst.id, "approved", JSON.stringify({ seq: "before-deadline" }), deadline1 - 1_000);
+    const beforeDecision = storage.waitForEvent(beforeWait, 1, "{}", "approved", deadline1 + 20_000, encode);
+    assert.ok(beforeDecision.event);
+    assert.deepEqual(JSON.parse(beforeDecision.event.payload), { seq: "before-deadline" });
+    assert.equal(beforeDecision.step.state, "completed");
+
+    // 4. Event arrives BEFORE wait starts + duplicate delivery: first consumed, second preserved
+    const earlyInst = storage.createInstance({ id: `early-${randomUUID()}`, workflowName: workflow.name, payload: "{}" });
+    storage.addEvent(earlyInst.id, "approved", JSON.stringify({ seq: 1 }), t0 - 5_000);
+    storage.addEvent(earlyInst.id, "approved", JSON.stringify({ seq: 2 }), t0 - 2_000);
+    const earlyWait1 = { instanceId: earlyInst.id, stepKey: `${earlyInst.id}/waitForEvent/w1/1`, type: "waitForEvent", name: "w1", count: 1 };
+    const first = storage.waitForEvent(earlyWait1, 1, "{}", "approved", deadline1, encode);
+    assert.ok(first.event);
+    assert.deepEqual(JSON.parse(first.event.payload), { seq: 1 });
+    // Second queued event remains unconsumed for next waiter
+    const earlyWait2 = { instanceId: earlyInst.id, stepKey: `${earlyInst.id}/waitForEvent/w2/1`, type: "waitForEvent", name: "w2", count: 1 };
+    const second = storage.waitForEvent(earlyWait2, 2, "{}", "approved", deadline1, encode);
+    assert.ok(second.event);
+    assert.deepEqual(JSON.parse(second.event.payload), { seq: 2 });
+  });
 }
