@@ -9,6 +9,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { loadProjectConfig } from "../host/config.mjs";
 import { WorkflowRuntime, normalizeWaitForEventValue } from "../host/engine.mjs";
+import { loadKernel } from "../host/kernel.mjs";
 import { runDoctor } from "../host/doctor.mjs";
 import { loadLocalDevEnv } from "../host/env.mjs";
 import { connectSocket } from "../host/socket.mjs";
